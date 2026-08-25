@@ -1,0 +1,131 @@
+{% extends 'admin/admin_base.html' %}
+{% block page_title %}Categories{% endblock %}
+{% block page_title_display %}🗂 Category Manager{% endblock %}
+
+{% block content %}
+
+<!-- Header Row -->
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
+  <div>
+    <h2 style="font-size:1.1rem; margin-bottom:4px;">Product Categories</h2>
+    <p style="font-size:0.82rem; color:#7A5C65;">Categories drive the storefront navigation pills and category landing pages.</p>
+  </div>
+  <a href="{{ url_for('admin_category_edit') }}" class="btn-admin-primary">+ Add Category</a>
+</div>
+
+<!-- Live Preview Bar -->
+<div class="nav-preview-bar" style="margin-bottom:20px;">
+  <span class="nav-preview-label">Storefront Preview →</span>
+  {% for cat in categories %}
+    {% if cat.is_visible %}
+    <a href="/category/{{ cat.slug }}" class="nav-preview-item" target="_blank">{{ cat.name }}</a>
+    {% endif %}
+  {% endfor %}
+</div>
+
+<!-- Category Table -->
+<div class="admin-card">
+  <div class="card-header">
+    <h3>All Categories ({{ categories | length }})</h3>
+    <span style="font-size:0.78rem; color:#7A5C65;">Drag or use ↑↓ to reorder</span>
+  </div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:36px;">Order</th>
+          <th>Category Name</th>
+          <th>Slug / URL</th>
+          <th>Products</th>
+          <th>Banner</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cat in categories %}
+        <tr>
+          <!-- Move up/down -->
+          <td>
+            <div class="move-btns">
+              <form method="POST" action="{{ url_for('admin_move_category', cat_id=cat.id) }}" style="display:inline;">
+                <input type="hidden" name="direction" value="up">
+                <button class="move-btn" title="Move Up">▲</button>
+              </form>
+              <form method="POST" action="{{ url_for('admin_move_category', cat_id=cat.id) }}" style="display:inline;">
+                <input type="hidden" name="direction" value="down">
+                <button class="move-btn" title="Move Down">▼</button>
+              </form>
+            </div>
+          </td>
+          <!-- Name -->
+          <td>
+            <strong>{{ cat.name }}</strong>
+            {% if cat.description %}
+            <div style="font-size:0.76rem; color:#7A5C65; margin-top:2px;">{{ cat.description | truncate(50) }}</div>
+            {% endif %}
+          </td>
+          <!-- Slug -->
+          <td>
+            <span class="cat-slug-tag">/category/{{ cat.slug }}</span>
+          </td>
+          <!-- Product Count -->
+          <td>
+            <span class="cat-product-count">
+              🪬 {{ cat.product_count }}
+              {% if cat.product_count == 0 %}
+              <span style="color:#B89CA2; font-size:0.72rem;">(empty)</span>
+              {% endif %}
+            </span>
+          </td>
+          <!-- Banner -->
+          <td>
+            {% if cat.banner_image %}
+            <img src="/uploads/{{ cat.banner_image }}" class="cat-banner-thumb" alt="banner">
+            {% else %}
+            <span style="font-size:0.75rem; color:#B89CA2;">None</span>
+            {% endif %}
+          </td>
+          <!-- Toggle -->
+          <td>
+            <form method="POST" action="{{ url_for('admin_toggle_category', cat_id=cat.id) }}" style="display:inline;">
+              <button class="toggle-btn {% if cat.is_visible %}toggle-visible{% else %}toggle-hidden{% endif %}">
+                {% if cat.is_visible %}👁 Visible{% else %}🙈 Hidden{% endif %}
+              </button>
+            </form>
+          </td>
+          <!-- Actions -->
+          <td class="action-buttons-cell">
+            <a href="{{ url_for('admin_category_edit', cat_id=cat.id) }}" class="action-btn action-edit">✏️ Edit</a>
+            <form method="POST" action="{{ url_for('admin_delete_category', cat_id=cat.id) }}" style="display:inline;"
+                  onsubmit="return confirm('Delete \'{{ cat.name }}\' category? (Products will not be deleted)')">
+              <button class="action-btn action-delete" type="submit">🗑</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" style="text-align:center; padding:40px; color:#B89CA2;">
+            Koi category nahi hai. <a href="{{ url_for('admin_category_edit') }}">Pehli category add karein →</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Quick Tips -->
+<div class="admin-card" style="background:#FAF5F0;">
+  <div class="form-body">
+    <h4 style="font-size:0.82rem; margin-bottom:10px;">💡 Quick Guide</h4>
+    <ul style="font-size:0.8rem; color:#7A5C65; line-height:2;">
+      <li>Category <strong>slug</strong> must be unique — it becomes the URL (e.g. <code>bridal-chooda</code> → <code>/category/bridal-chooda</code>)</li>
+      <li>Only <strong>Visible</strong> categories appear on the storefront and navbar</li>
+      <li>Assign products to categories from <a href="{{ url_for('admin_products') }}">Products → Edit Product</a></li>
+      <li>Add categories to the navbar from <a href="{{ url_for('admin_navigation') }}">Navigation Manager</a></li>
+    </ul>
+  </div>
+</div>
+
+{% endblock %}

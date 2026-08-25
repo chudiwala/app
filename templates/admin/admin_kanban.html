@@ -1,0 +1,108 @@
+{% extends 'admin/admin_base.html' %}
+{% block page_title %}Kanban{% endblock %}
+{% block page_title_display %}📋 Order Pipeline — Kanban Board{% endblock %}
+
+{% block extra_head %}
+<style>
+  .page-content { padding: 16px 20px; }
+  .kanban-board { padding-bottom: 24px; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Stats Row -->
+<div style="display:flex; gap:16px; margin-bottom:18px; flex-wrap:wrap;">
+  {% set total_open = columns['New Order']|length + columns['In Packing']|length + columns['Rider Assigned']|length + columns['Out for Delivery']|length %}
+  <div style="background:#fff; border:1px solid var(--border); border-radius:10px; padding:12px 20px; font-size:0.82rem;">
+    <strong style="font-size:1.2rem; color:var(--brand-red); display:block;">{{ total_open }}</strong>
+    <span style="color:var(--text-muted);">Open Orders</span>
+  </div>
+  <div style="background:#fff; border:1px solid var(--border); border-radius:10px; padding:12px 20px; font-size:0.82rem;">
+    <strong style="font-size:1.2rem; color:var(--success); display:block;">{{ columns['Delivered']|length }}</strong>
+    <span style="color:var(--text-muted);">Delivered</span>
+  </div>
+  <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+    <a href="{{ url_for('admin_orders') }}" class="btn-admin-secondary btn-sm">📋 List View</a>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn-admin-secondary btn-sm">📊 Dashboard</a>
+  </div>
+</div>
+
+<!-- Kanban Board -->
+<div class="kanban-board">
+
+  {% set col_data = [
+    ('New Order',        'kanban-col-new',      '🔴', 'New Bookings'),
+    ('In Packing',       'kanban-col-packing',  '🟠', 'In Packing'),
+    ('Rider Assigned',   'kanban-col-rider',    '🟣', 'Rider Assigned'),
+    ('Out for Delivery', 'kanban-col-delivery', '🔵', 'Out for Delivery'),
+    ('Delivered',        'kanban-col-done',     '✅', 'Completed'),
+  ] %}
+
+  {% for status, col_class, icon, col_label in col_data %}
+  {% set orders = columns[status] %}
+  <div class="kanban-column {{ col_class }}">
+    <div class="kanban-col-header">
+      <span class="kanban-col-title">{{ icon }} {{ col_label }}</span>
+      <span class="kanban-col-count">{{ orders | length }}</span>
+    </div>
+    <div class="kanban-cards">
+      {% for order in orders %}
+      <div class="kanban-card">
+        <div class="kanban-card-id">#{{ order.id }} · {{ order.created_at[:10] }}</div>
+        <div class="kanban-card-name">{{ order.customer_name }}</div>
+        <div style="display:flex; align-items:center; gap:8px; margin-top:3px;">
+          <span class="kanban-card-total">₹{{ order.total | int }}</span>
+          <span class="payment-tag payment-{{ order.payment_method | lower }}" style="font-size:0.65rem;">{{ order.payment_method }}</span>
+        </div>
+        <div class="kanban-card-meta">📞 {{ order.phone }} · {{ order.order_items | length }} item(s)</div>
+
+        <!-- Special Instructions callout -->
+        {% if order.special_instructions %}
+        <div class="kanban-special-box">
+          <strong>⭐ Special Request</strong>
+          {{ order.special_instructions | truncate(80) }}
+        </div>
+        {% endif %}
+
+        <!-- WhatsApp Triggers -->
+        <div class="wa-triggers">
+          <a href="{{ url_for('admin_whatsapp_trigger', order_id=order.id, msg_type='confirmed') }}"
+             class="btn-wa-trigger" target="_blank" title="Send: Order Confirmed">💬 Confirmed</a>
+          <a href="{{ url_for('admin_whatsapp_trigger', order_id=order.id, msg_type='dispatched') }}"
+             class="btn-wa-trigger" target="_blank" title="Send: Dispatched">📦 Dispatch</a>
+          <a href="{{ url_for('admin_whatsapp_trigger', order_id=order.id, msg_type='out_for_delivery') }}"
+             class="btn-wa-trigger" target="_blank" title="Send: Out for Delivery">🛵 OFD</a>
+        </div>
+
+        <!-- Move & View Actions -->
+        <div class="kanban-card-actions">
+          {% if status != ORDER_STATUSES[0] %}
+          <form method="POST" action="{{ url_for('admin_quick_status', order_id=order.id) }}" style="flex:1;">
+            <input type="hidden" name="direction" value="prev">
+            <button class="kanban-move-btn" style="width:100%;">← Back</button>
+          </form>
+          {% endif %}
+
+          {% if status != ORDER_STATUSES[-1] %}
+          <form method="POST" action="{{ url_for('admin_quick_status', order_id=order.id) }}" style="flex:1;">
+            <input type="hidden" name="direction" value="next">
+            <button class="kanban-move-btn" style="width:100%; background:var(--brand-red); color:#fff; border-color:var(--brand-red);">Next →</button>
+          </form>
+          {% endif %}
+
+          <a href="{{ url_for('admin_order_detail', order_id=order.id) }}" class="kanban-view-btn">👁</a>
+        </div>
+      </div>
+      {% else %}
+      <div style="text-align:center; padding:32px 16px; color:var(--text-muted); font-size:0.8rem;">
+        <div style="font-size:1.6rem; margin-bottom:6px; opacity:0.3;">📭</div>
+        Koi order nahi
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+
+</div>
+{% endblock %}

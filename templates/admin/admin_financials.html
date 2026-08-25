@@ -1,0 +1,146 @@
+{% extends 'admin/admin_base.html' %}
+{% block page_title %}Financials{% endblock %}
+{% block page_title_display %}💰 Financials & Customer LTV{% endblock %}
+
+{% block content %}
+
+<!-- Revenue Metric Cards -->
+<div class="finance-cards-row">
+  <div class="finance-card finance-card-revenue">
+    <div class="finance-label">All-Time Revenue</div>
+    <div class="finance-value">₹{{ total_revenue | int | string | replace('0','0') }}</div>
+    <div class="finance-sub">{{ total_orders }} total orders</div>
+  </div>
+  <div class="finance-card finance-card-orders">
+    <div class="finance-label">This Month</div>
+    <div class="finance-value">₹{{ month_revenue | int }}</div>
+    <div class="finance-sub">{{ month_orders }} orders this month</div>
+  </div>
+  <div class="finance-card finance-card-week">
+    <div class="finance-label">Last 7 Days</div>
+    <div class="finance-value">₹{{ week_revenue | int }}</div>
+    <div class="finance-sub">{{ week_orders }} orders</div>
+  </div>
+  <div class="finance-card finance-card-cod">
+    <div class="finance-label">COD Pending Collection</div>
+    <div class="finance-value" style="color:var(--warning);">₹{{ cod_pending | int }}</div>
+    <div class="finance-sub">{{ cod_count }} COD orders total</div>
+  </div>
+  <div class="finance-card finance-card-upi">
+    <div class="finance-label">Payment Split</div>
+    <div class="finance-value" style="font-size:1.3rem; display:flex; gap:12px; align-items:baseline;">
+      <span>COD <strong>{{ cod_count }}</strong></span>
+      <span style="font-size:0.9rem; color:var(--text-muted);">vs</span>
+      <span>UPI <strong>{{ upi_count }}</strong></span>
+    </div>
+    <div class="finance-sub">
+      {% if (cod_count + upi_count) > 0 %}
+      COD {{ ((cod_count / (cod_count + upi_count)) * 100) | int }}% · UPI {{ ((upi_count / (cod_count + upi_count)) * 100) | int }}%
+      {% else %}Koi order nahi abhi{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Two-column layout: Chart + Customer table -->
+<div style="display:grid; grid-template-columns:1fr 1.6fr; gap:20px; align-items:start;">
+
+  <!-- Revenue Bar Chart (last 7 days) -->
+  <div class="admin-card">
+    <div class="card-header"><h3>📈 Daily Revenue (Last 7 Days)</h3></div>
+    <div class="form-body">
+      {% if daily_revenue %}
+        {% set max_rev = daily_revenue | map(attribute='revenue') | max %}
+        <div class="bar-chart" id="revenueChart">
+          {% for day in daily_revenue %}
+          {% set pct = ((day.revenue / max_rev) * 100) if max_rev > 0 else 0 %}
+          <div class="bar-wrap">
+            <div class="bar-value">₹{{ day.revenue | int }}</div>
+            <div class="bar-fill" style="height:{{ pct | int }}px; max-height:80px;"></div>
+            <div class="bar-label">{{ day.day[5:] }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:12px; text-align:center;">
+          Week Total: <strong style="color:var(--brand-red);">₹{{ week_revenue | int }}</strong>
+        </div>
+      {% else %}
+      <div style="text-align:center; padding:32px; color:var(--text-muted); font-size:0.85rem;">
+        📭 Last 7 days mein koi order nahi
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Top Customers / VIP Table -->
+  <div class="admin-card">
+    <div class="card-header">
+      <h3>👑 Top Customers by Lifetime Value</h3>
+    </div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Customer</th>
+            <th>Orders</th>
+            <th>Total Spent</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cust in top_customers %}
+          <tr>
+            <td>
+              <div class="customer-rank {{ 'rank-1' if loop.index == 1 else ('rank-2' if loop.index == 2 else ('rank-3' if loop.index == 3 else 'rank-other')) }}">
+                {{ loop.index }}
+              </div>
+            </td>
+            <td>
+              <strong>{{ cust.customer_name }}</strong><br>
+              <small style="color:var(--text-muted);">{{ cust.phone }}</small>
+            </td>
+            <td style="text-align:center; font-weight:700;">{{ cust.order_count }}</td>
+            <td style="font-weight:700; color:var(--brand-red);">₹{{ cust.total_spent | int }}</td>
+            <td>
+              {% if cust.order_count >= 3 %}
+              <span class="vip-badge">⭐ VIP</span>
+              {% elif cust.order_count >= 2 %}
+              <span style="font-size:0.72rem; color:var(--gold-dark); font-weight:700;">Regular</span>
+              {% else %}
+              <span style="font-size:0.72rem; color:var(--text-muted);">New</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="5" style="text-align:center; padding:32px; color:var(--text-muted);">
+              Abhi koi orders nahi hain
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if top_customers %}
+    <div class="form-body" style="padding-top:0; font-size:0.75rem; color:var(--text-muted);">
+      ⭐ VIP = 3+ orders · Regular = 2 orders · New = 1st order
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- COD Pending Orders -->
+{% if cod_pending > 0 %}
+<div class="admin-card" style="margin-top:20px; border-left:4px solid var(--warning);">
+  <div class="card-header">
+    <h3>⚠️ COD Pending Collection — ₹{{ cod_pending | int }}</h3>
+    <a href="{{ url_for('admin_orders') }}?filter=pending" class="card-header-link">View Pending Orders →</a>
+  </div>
+  <div class="form-body" style="font-size:0.85rem; color:var(--text-muted);">
+    Yeh orders deliver nahi hue ya COD payment collect nahi hua. Status update karein order detail page se.
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

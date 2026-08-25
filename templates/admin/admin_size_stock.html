@@ -1,0 +1,142 @@
+{% extends 'admin/admin_base.html' %}
+{% block page_title %}Size Stock — {{ product.title }}{% endblock %}
+{% block page_title_display %}📦 Size-Matrix Inventory{% endblock %}
+
+{% block content %}
+
+<div style="margin-bottom:20px; display:flex; gap:12px; align-items:center;">
+  <a href="{{ url_for('admin_products') }}" class="btn-admin-secondary">← Back to Products</a>
+  <h2 style="font-size:1rem;">{{ product.title }}</h2>
+</div>
+
+<!-- Current Total Stock -->
+<div style="display:flex; gap:16px; margin-bottom:24px; flex-wrap:wrap;">
+  <div style="background:#fff; border:1px solid var(--border); border-radius:10px; padding:14px 22px;">
+    <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); margin-bottom:4px;">Total Stock</div>
+    <div style="font-size:1.8rem; font-weight:800; color:var(--brand-red); font-family:var(--font-display);">{{ product.stock }}</div>
+    <div style="font-size:0.72rem; color:var(--text-muted);">Auto-calculated from size matrix</div>
+  </div>
+  <div style="background:#fff; border:1px solid var(--border); border-radius:10px; padding:14px 22px;">
+    <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); margin-bottom:4px;">Product Category</div>
+    <div style="font-size:1rem; font-weight:700;">{{ product.category | replace('-',' ') | title }}</div>
+    <div style="font-size:0.72rem; color:var(--text-muted);">
+      Sizes: {{ product.sizes | join(', ') if product.sizes else 'All sizes' }}
+    </div>
+  </div>
+</div>
+
+<!-- Size Matrix Form -->
+<div class="admin-card">
+  <div class="card-header">
+    <h3>Per-Size Stock Levels</h3>
+    <span style="font-size:0.78rem; color:var(--text-muted);">Red badge = low stock (&lt;3 units)</span>
+  </div>
+  <form method="POST">
+    <div class="table-responsive">
+      <table class="size-matrix-table">
+        <thead>
+          <tr>
+            <th style="text-align:left;">Size (Indian Standard)</th>
+            <th>Wrist Diameter (approx.)</th>
+            <th>Current Stock</th>
+            <th>New Stock Qty</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% set size_ref = {
+            '2.2': '5.6 cm',
+            '2.4': '6.1 cm',
+            '2.6': '6.6 cm',
+            '2.8': '7.1 cm',
+            '2.10': '7.6 cm'
+          } %}
+          {% for size in BANGLE_SIZES %}
+          {% set current = size_stock.get(size, 0) %}
+          <tr class="{{ 'low-stock-cell' if current < 3 and current > 0 else '' }}">
+            <td style="font-weight:700; font-size:1rem; font-family:var(--font-display);">Size {{ size }}</td>
+            <td style="color:var(--text-muted); font-size:0.82rem;">{{ size_ref.get(size, '—') }}</td>
+            <td style="text-align:center; font-weight:700; font-size:1.1rem;">
+              {{ current }}
+              {% if current == 0 %}
+              <span class="low-stock-badge zero-stock-badge">❌ Out</span>
+              {% elif current < 3 %}
+              <span class="low-stock-badge">⚠️ Low</span>
+              {% else %}
+              <span class="ok-stock-badge">✅ OK</span>
+              {% endif %}
+            </td>
+            <td style="text-align:center;">
+              <input type="number"
+                     name="stock_{{ size }}"
+                     class="size-stock-input"
+                     value="{{ current }}"
+                     min="0" max="9999"
+                     placeholder="0">
+            </td>
+            <td style="text-align:center;">
+              {% if current >= 10 %}
+              <span style="color:var(--success); font-size:0.8rem; font-weight:700;">Good</span>
+              {% elif current >= 3 %}
+              <span style="color:var(--warning); font-size:0.8rem; font-weight:700;">Low</span>
+              {% elif current > 0 %}
+              <span style="color:var(--danger); font-size:0.8rem; font-weight:700;">Critical</span>
+              {% else %}
+              <span style="color:#B0949E; font-size:0.8rem; font-weight:700;">Out of Stock</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="2" style="font-weight:700; padding:12px 14px;">Total (auto-sum)</td>
+            <td style="text-align:center; font-weight:800; font-size:1.1rem; color:var(--brand-red);">
+              {{ size_stock.values() | sum }}
+            </td>
+            <td style="text-align:center;" id="newTotal">—</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <div class="form-body" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+      <button type="submit" class="btn-admin-primary btn-large">💾 Save All Stock Levels</button>
+      <a href="{{ url_for('admin_product_edit', product_id=product.id) }}" class="btn-admin-secondary">✏️ Edit Product Details</a>
+      <span style="font-size:0.78rem; color:var(--text-muted); margin-left:auto;">
+        Saving will auto-update total stock on the product listing.
+      </span>
+    </div>
+  </form>
+</div>
+
+<!-- Help Card -->
+<div class="admin-card" style="background:#FAF5F0; margin-top:16px;">
+  <div class="form-body">
+    <h4 style="font-size:0.82rem; margin-bottom:8px;">📏 Indian Bangle Size Reference</h4>
+    <div style="display:flex; gap:20px; flex-wrap:wrap; font-size:0.78rem; color:var(--text-muted);">
+      <div>2.2 → Wrist ~5.6 cm · XS</div>
+      <div>2.4 → Wrist ~6.1 cm · S</div>
+      <div>2.6 → Wrist ~6.6 cm · M (most common)</div>
+      <div>2.8 → Wrist ~7.1 cm · L</div>
+      <div>2.10 → Wrist ~7.6 cm · XL</div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Live total calculator
+const inputs = document.querySelectorAll('.size-stock-input');
+const totalEl = document.getElementById('newTotal');
+function calcTotal() {
+  let total = 0;
+  inputs.forEach(inp => { total += parseInt(inp.value || 0) || 0; });
+  if (totalEl) totalEl.textContent = total;
+}
+inputs.forEach(inp => inp.addEventListener('input', calcTotal));
+calcTotal();
+</script>
+{% endblock %}

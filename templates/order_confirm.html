@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% block title %}Order Confirmed — {{ config.brand_name }}{% endblock %}
+
+{% block content %}
+
+<!-- Confetti Container -->
+<div class="confetti-container" id="confettiContainer"></div>
+
+<div class="order-confirm-page">
+  <div class="container" style="max-width:720px;">
+
+    <!-- Success Header with animated checkmark -->
+    <div class="order-success-header">
+      <div class="success-checkmark">✅</div>
+      <h1>Order Confirmed! 🎉</h1>
+      <p style="color:#7A5C65;">Order #{{ order.id }} successfully placed. Jald hi deliver kar denge!</p>
+    </div>
+
+    <!-- Order Meta -->
+    <div class="confirm-card">
+      <div class="confirm-meta">
+        <div class="confirm-meta-item">
+          <span class="meta-label">Order ID</span>
+          <span class="meta-value">#{{ order.id }}</span>
+        </div>
+        <div class="confirm-meta-item">
+          <span class="meta-label">Status</span>
+          <span class="meta-value">
+            <span class="order-status status-new-order">{{ order.status }}</span>
+          </span>
+        </div>
+        <div class="confirm-meta-item">
+          <span class="meta-label">Payment</span>
+          <span class="meta-value">{{ order.payment_method }}</span>
+        </div>
+        <div class="confirm-meta-item">
+          <span class="meta-label">Total</span>
+          <span class="meta-value" style="color:#7A1635; font-size:1.1rem;">{{ config.currency_symbol }}{{ order.total | int }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delivery Address -->
+    <div class="confirm-card">
+      <h3 style="font-size:0.85rem; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:14px; color:#7A5C65;">📍 Delivery Address</h3>
+      <p><strong>{{ order.customer_name }}</strong> · {{ order.phone }}</p>
+      <p style="margin-top:6px; font-size:0.9rem; color:#5C3D47;">
+        {{ order.address }}{% if order.landmark %}, {{ order.landmark }}{% endif %}<br>
+        Pincode: {{ order.pincode }}
+      </p>
+    </div>
+
+    <!-- Ordered Items Table -->
+    <div class="confirm-card">
+      <h3 style="font-size:0.85rem; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:14px; color:#7A5C65;">🛒 Items Ordered</h3>
+      <table class="confirm-items-table">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Size</th>
+            <th>Color</th>
+            <th>Qty</th>
+            <th style="text-align:right;">Price</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in order.order_items %}
+          <tr>
+            <td>{{ item.title or 'Bangle' }}</td>
+            <td>{{ item.size or '—' }}</td>
+            <td>{{ item.color or '—' }}</td>
+            <td>{{ item.quantity or 1 }}</td>
+            <td style="text-align:right;">{{ config.currency_symbol }}{{ ((item.price or 0) * (item.quantity or 1)) | int }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr class="total-row">
+            <td colspan="4">Grand Total</td>
+            <td style="text-align:right;">{{ config.currency_symbol }}{{ order.total | int }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="confirm-actions">
+      <a href="https://wa.me/{{ config.whatsapp_number }}?text={{ ('Order confirmed! Order #' ~ order.id ~ ' placed for ' ~ config.currency_symbol ~ (order.total | int | string) ~ '. Thank you ' ~ config.brand_name ~ '!') | urlencode }}"
+         class="btn-whatsapp" target="_blank">💬 Share on WhatsApp</a>
+      <a href="{{ url_for('my_orders') }}" class="btn-secondary">📋 My Orders</a>
+      <a href="{{ url_for('index') }}" class="btn-primary" id="continueBtn"
+         onclick="localStorage.removeItem('chudiWalaCart'); updateCartBadge();">
+        🛍 Continue Shopping
+      </a>
+    </div>
+
+    <p style="text-align:center; margin-top:24px; font-size:0.82rem; color:#B89CA2;">
+      Order related queries?
+      <a href="https://wa.me/{{ config.whatsapp_number }}" style="color:#7A1635;" target="_blank">WhatsApp us anytime →</a>
+    </p>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Clear cart on page load (order is done)
+localStorage.removeItem('chudiWalaCart');
+updateCartBadge();
+
+// Confetti burst
+function launchConfetti() {
+  const container = document.getElementById('confettiContainer');
+  const colors = ['#D4AF37','#7A1635','#FCF6BA','#BF953F','#fff','#9E2448','#FBF5B7'];
+  for (let i = 0; i < 60; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.cssText = `
+      left: ${Math.random() * 100}%;
+      background: ${colors[Math.floor(Math.random() * colors.length)]};
+      width: ${6 + Math.random() * 8}px;
+      height: ${6 + Math.random() * 8}px;
+      border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+      animation-duration: ${2 + Math.random() * 2}s;
+      animation-delay: ${Math.random() * 0.8}s;
+    `;
+    container.appendChild(piece);
+  }
+  setTimeout(() => container.remove(), 5000);
+}
+launchConfetti();
+</script>
+{% endblock %}

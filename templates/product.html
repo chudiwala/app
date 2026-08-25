@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+{% block title %}{{ product.title }} — {{ config.brand_name }}{% endblock %}
+
+{% block content %}
+<section style="padding: 36px 0 60px;">
+  <div class="container">
+
+    <!-- Breadcrumb -->
+    <div class="breadcrumb">
+      <a href="{{ url_for('index') }}">Home</a> ›
+      {% if product.category %}
+      <a href="{{ url_for('category_page', slug=product.category) }}">{{ product.category | replace('-',' ') | title }}</a> ›
+      {% endif %}
+      {{ product.title }}
+    </div>
+
+    <!-- Product Detail Grid -->
+    <div class="product-detail-grid">
+
+      <!-- LEFT: Image Gallery -->
+      <div>
+        <div class="gallery-main" id="galleryMain">
+          {% if product.images %}
+            <img src="/uploads/{{ product.images[0] }}" alt="{{ product.title }}" id="mainImg">
+          {% else %}
+            <img src="{{ url_for('static', filename='images/placeholder.jpg') }}" alt="{{ product.title }}" id="mainImg">
+          {% endif %}
+        </div>
+        {% if product.images | length > 1 %}
+        <div class="gallery-thumbs">
+          {% for img in product.images %}
+          <img src="/uploads/{{ img }}" alt="View {{ loop.index }}"
+               class="thumb {% if loop.first %}active{% endif %}"
+               onclick="switchImage(this, '/uploads/{{ img }}')">
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- RIGHT: Product Info -->
+      <div>
+        {% if product.category %}
+        <span class="detail-cat-tag">{{ product.category | replace('-',' ') | title }}</span>
+        {% endif %}
+
+        <h1 class="detail-title">{{ product.title }}</h1>
+
+        <!-- Price -->
+        <div class="detail-price-row">
+          <span class="detail-price">{{ config.currency_symbol }}{{ product.price | int }}</span>
+          {% if product.original_price and product.original_price > product.price %}
+          <span class="detail-original">{{ config.currency_symbol }}{{ product.original_price | int }}</span>
+          {% set discount = (((product.original_price - product.price) / product.original_price) * 100) | int %}
+          <span class="detail-discount">{{ discount }}% OFF</span>
+          {% endif %}
+        </div>
+
+        <!-- Stock & Shipping -->
+        {% if product.stock > 5 %}
+        <div class="stock-badge in-stock">✅ In Stock ({{ product.stock }} available)</div>
+        {% elif product.stock > 0 %}
+        <div class="stock-badge" style="color:#E65100;">⚠️ Only {{ product.stock }} left!</div>
+        {% else %}
+        <div class="stock-badge out-of-stock">❌ Out of Stock</div>
+        {% endif %}
+        <div class="free-ship">🚚 Free delivery on orders above {{ config.currency_symbol }}499</div>
+
+        <hr class="detail-divider">
+
+        <!-- Size Selection -->
+        {% if product.sizes %}
+        <div class="option-group">
+          <label class="option-label">
+            Select Size
+            <a href="{{ url_for('size_guide') }}" class="size-guide-link">📏 Size Guide</a>
+          </label>
+          <div class="size-buttons">
+            {% for size in product.sizes %}
+            <button class="size-btn {% if loop.first %}selected{% endif %}"
+                    onclick="selectSize(this, '{{ size }}')"
+                    data-size="{{ size }}">{{ size }}</button>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Color Selection -->
+        {% if product.colors %}
+        <div class="option-group">
+          <label class="option-label">Select Color</label>
+          <div class="color-swatches">
+            {% for color in product.colors %}
+            <button class="color-swatch-btn {% if loop.first %}selected{% endif %}"
+                    onclick="selectColor(this, '{{ color }}')"
+                    data-color="{{ color }}">{{ color }}</button>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Quantity -->
+        <div class="option-group">
+          <label class="option-label">Quantity</label>
+          <div class="qty-selector">
+            <button class="qty-btn" onclick="changeQty(-1)">−</button>
+            <span class="qty-display" id="qtyDisplay">1</span>
+            <button class="qty-btn" onclick="changeQty(1)">+</button>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="detail-actions">
+          {% if product.stock > 0 %}
+          <button class="btn-primary btn-large" onclick="addToCartFromDetail()">🛒 Add to Cart</button>
+          <a href="{{ url_for('cart_page') }}" class="btn-secondary btn-large" id="goToCart" style="display:none;">
+            Go to Cart →
+          </a>
+          {% else %}
+          <button class="btn-primary btn-large" disabled style="opacity:0.5; cursor:not-allowed;">Out of Stock</button>
+          {% endif %}
+          <a href="https://wa.me/{{ config.whatsapp_number }}" target="_blank"
+             id="waBtn" class="btn-whatsapp btn-large">
+            💬 WhatsApp Enquiry
+          </a>
+        </div>
+
+        <!-- Description -->
+        {% if product.description %}
+        <div class="product-description">
+          <hr class="detail-divider">
+          <h3>Product Details</h3>
+          <p>{{ product.description }}</p>
+        </div>
+        {% endif %}
+
+      </div><!-- end right -->
+    </div><!-- end grid -->
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const PRODUCT = {
+  id:     {{ product.id }},
+  title:  "{{ product.title | replace('"', '\\"') }}",
+  price:  {{ product.price }},
+  image:  "{{ product.images[0] if product.images else '' }}",
+};
+let selectedSize  = "{{ product.sizes[0] if product.sizes else '' }}";
+let selectedColor = "{{ product.colors[0] if product.colors else '' }}";
+let qty = 1;
+
+function selectSize(btn, size) {
+  document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedSize = size;
+  updateWhatsAppLink();
+}
+function selectColor(btn, color) {
+  document.querySelectorAll('.color-swatch-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedColor = color;
+  updateWhatsAppLink();
+}
+function changeQty(delta) {
+  qty = Math.max(1, Math.min(10, qty + delta));
+  document.getElementById('qtyDisplay').textContent = qty;
+}
+function switchImage(thumb, src) {
+  document.getElementById('mainImg').src = src;
+  document.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
+  thumb.classList.add('active');
+}
+function updateWhatsAppLink() {
+  const msg = `Hi! I want to buy:\n*${PRODUCT.title}*\nSize: ${selectedSize}\nColor: ${selectedColor}\nPrice: ₹${PRODUCT.price}`;
+  document.getElementById('waBtn').href = `https://wa.me/{{ config.whatsapp_number }}?text=${encodeURIComponent(msg)}`;
+}
+function addToCartFromDetail() {
+  const item = {
+    id: PRODUCT.id, title: PRODUCT.title, price: PRODUCT.price,
+    size: selectedSize, color: selectedColor, quantity: qty,
+    image: PRODUCT.image
+  };
+  let cart = JSON.parse(localStorage.getItem('chudiWalaCart') || '[]');
+  const idx = cart.findIndex(c => c.id === item.id && c.size === item.size && c.color === item.color);
+  if (idx >= 0) {
+    cart[idx].quantity += qty;
+  } else {
+    cart.push(item);
+  }
+  localStorage.setItem('chudiWalaCart', JSON.stringify(cart));
+  updateCartBadge();
+  showToast(`"${PRODUCT.title}" cart mein add hua! <a href="/cart">Cart Dekhein →</a>`);
+  document.getElementById('goToCart').style.display = 'inline-flex';
+}
+updateWhatsAppLink();
+</script>
+{% endblock %}

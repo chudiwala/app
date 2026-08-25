@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}{{ category.name }} — {{ config.brand_name }}{% endblock %}
+
+{% block content %}
+
+<!-- ===== CATEGORY HERO ===== -->
+<div class="category-hero">
+  {% if category.banner_image %}
+  <img src="/uploads/{{ category.banner_image }}" alt="{{ category.name }}" class="category-hero-banner">
+  {% endif %}
+  <div class="category-hero-content">
+    <div class="hero-badge">✨ {{ products | length }} Products Available</div>
+    <h1>{{ category.name }}</h1>
+    {% if category.description %}
+    <p>{{ category.description }}</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ===== PRODUCTS GRID ===== -->
+<section class="products-section">
+  <div class="container">
+
+    <!-- Breadcrumb -->
+    <div class="breadcrumb">
+      <a href="{{ url_for('index') }}">Home</a> › {{ category.name }}
+    </div>
+
+    {% if products %}
+    <div class="product-grid">
+      {% for product in products %}
+      <div class="product-card">
+        <div class="product-img">
+          {% if product.images %}
+            <img src="/uploads/{{ product.images[0] }}" alt="{{ product.title }}" loading="lazy">
+          {% else %}
+            <img src="{{ url_for('static', filename='images/placeholder.jpg') }}" alt="{{ product.title }}" loading="lazy">
+          {% endif %}
+
+          {% if product.original_price and product.original_price > product.price %}
+          {% set discount = (((product.original_price - product.price) / product.original_price) * 100) | int %}
+          <span class="discount-badge">{{ discount }}% OFF</span>
+          {% endif %}
+
+          <div class="quick-actions-overlay">
+            <a href="{{ url_for('product_detail', product_id=product.id) }}" class="btn-primary btn-sm">👁 View</a>
+            <button class="btn-gold btn-sm"
+              onclick="quickAddToCart({{ product.id }}, '{{ product.title | replace("'", "\\'") }}', {{ product.price }}, '{{ product.images[0] if product.images else '' }}')">
+              🛒 Add
+            </button>
+          </div>
+        </div>
+
+        <div class="product-info">
+          <div class="product-cat-label">{{ category.name }}</div>
+          <h3 class="product-title">
+            <a href="{{ url_for('product_detail', product_id=product.id) }}">{{ product.title }}</a>
+          </h3>
+          <div class="product-sizes-preview">Sizes: {{ product.sizes | join(', ') if product.sizes else 'Universal' }}</div>
+          <div class="product-price">
+            <span class="price-current">{{ config.currency_symbol }}{{ product.price | int }}</span>
+            {% if product.original_price and product.original_price > product.price %}
+            <span class="price-original">{{ config.currency_symbol }}{{ product.original_price | int }}</span>
+            <span class="price-save">Save {{ config.currency_symbol }}{{ (product.original_price - product.price) | int }}</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <div style="text-align:center; padding:80px 20px; color:#999;">
+      <div style="font-size:3rem; margin-bottom:16px;">🪬</div>
+      <h3>{{ category.name }} mein abhi koi product nahi hai</h3>
+      <p style="margin-top:10px; font-size:0.9rem;">Jald hi naye products aayenge!</p>
+      <a href="{{ url_for('index') }}" class="btn-primary" style="margin-top:24px; display:inline-flex;">← Sab Products Dekhein</a>
+    </div>
+    {% endif %}
+
+  </div>
+</section>
+
+<!-- ===== OTHER CATEGORIES ===== -->
+{% if visible_categories | length > 1 %}
+<section style="padding: 40px 0 60px; background:#fff;">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-eyebrow">Browse More</span>
+      <h2 class="section-title" style="font-size:1.4rem;">Other Collections</h2>
+      <div class="gold-divider"></div>
+    </div>
+    <div class="category-pills" style="justify-content:center; margin-top:20px;">
+      {% for cat in visible_categories %}
+        {% if cat.slug != category.slug %}
+        <a href="{{ url_for('category_page', slug=cat.slug) }}" class="cat-pill">{{ cat.name }}</a>
+        {% endif %}
+      {% endfor %}
+      <a href="{{ url_for('index') }}" class="cat-pill">🔍 All Products</a>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ config.brand_name }}{% endblock %}</title>
+  <meta name="description" content="{% block meta_desc %}{{ config.brand_name }} — Luxury Bangles & Ethnic Jewellery{% endblock %}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<!-- ===== FLASH MESSAGES ===== -->
+<div class="flash-container" id="flashContainer">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="flash flash-{{ category }}">
+      <span>{{ message }}</span>
+      <button class="flash-close" onclick="this.parentElement.remove()">✕</button>
+    </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<!-- ===== NAVBAR ===== -->
+<nav class="navbar">
+  <div class="container navbar-inner">
+
+    <!-- Circular Gold Logo -->
+    <a class="navbar-brand" href="{{ url_for('index') }}">
+      <div class="brand-logo-circle">🪬</div>
+      <div class="brand-text-wrap">
+        <span class="brand-name">{{ config.brand_name }}</span>
+        <span class="brand-tagline">{{ config.tagline or 'Ethnic Jewellery' }}</span>
+      </div>
+    </a>
+
+    <!-- Dynamic Navigation from DB -->
+    <ul class="nav-links" id="navLinks">
+      {% for entry in nav_tree %}
+        {% set item = entry.item %}
+        {% set children = entry.children %}
+        <li class="nav-item">
+          {% if children %}
+            <!-- Parent with dropdown -->
+            <a href="{{ item.link_value }}" class="nav-link">
+              {{ item.label }}
+              <span class="dropdown-arrow">▾</span>
+            </a>
+            <div class="nav-dropdown">
+              {% for child in children %}
+              <a href="{{ child.link_value }}" class="nav-dropdown-link">{{ child.label }}</a>
+              {% endfor %}
+            </div>
+          {% else %}
+            <a href="{{ item.link_value }}" class="nav-link">{{ item.label }}</a>
+          {% endif %}
+        </li>
+      {% endfor %}
+
+      <!-- Cart -->
+      <li class="nav-item">
+        <a href="{{ url_for('cart_page') }}" class="cart-icon-btn">
+          🛒
+          <span class="cart-badge" id="cartBadge" style="display:none;">0</span>
+        </a>
+      </li>
+
+      <!-- Login / Account -->
+      <li class="nav-item">
+        {% if session.customer_id %}
+          <a href="{{ url_for('my_orders') }}" class="nav-link">👤 {{ session.customer_name | truncate(10, true, '') }}</a>
+        {% else %}
+          <a href="{{ url_for('login_page') }}" class="nav-link btn-nav-login">Login</a>
+        {% endif %}
+      </li>
+    </ul>
+
+    <!-- Mobile hamburger -->
+    <button class="nav-toggle" id="navToggle" aria-label="Menu">☰</button>
+
+  </div>
+</nav>
+<!-- ===== END NAVBAR ===== -->
+
+<!-- ===== PAGE CONTENT ===== -->
+<main>
+  {% block content %}{% endblock %}
+</main>
+<!-- ===== END CONTENT ===== -->
+
+<!-- ===== FOOTER ===== -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-inner">
+      <div>
+        <div class="footer-brand">🪬 {{ config.brand_name }}</div>
+        <p class="footer-tagline">{{ config.tagline or 'Luxury Bangles & Ethnic Jewellery' }}</p>
+        <p style="font-size:0.8rem; opacity:0.6;">📍 {{ config.store_address }}</p>
+        <p style="font-size:0.8rem; opacity:0.6; margin-top:4px;">📞 {{ config.store_phone }}</p>
+      </div>
+
+      <div>
+        <h4>Collections</h4>
+        <ul class="footer-links">
+          {% for cat in visible_categories %}
+          <li><a href="{{ url_for('category_page', slug=cat.slug) }}">{{ cat.name }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div>
+        <h4>Quick Links</h4>
+        <ul class="footer-links">
+          <li><a href="{{ url_for('index') }}">Home</a></li>
+          <li><a href="{{ url_for('size_guide') }}">Size Guide</a></li>
+          <li><a href="{{ url_for('cart_page') }}">Cart</a></li>
+          {% if session.customer_id %}
+          <li><a href="{{ url_for('my_orders') }}">My Orders</a></li>
+          <li><a href="{{ url_for('logout') }}">Logout</a></li>
+          {% else %}
+          <li><a href="{{ url_for('login_page') }}">Login / Signup</a></li>
+          {% endif %}
+        </ul>
+      </div>
+
+      <div>
+        <h4>Customer Care</h4>
+        <ul class="footer-links">
+          <li><a href="https://wa.me/{{ config.whatsapp_number }}" target="_blank">💬 WhatsApp Us</a></li>
+          <li><a href="tel:{{ config.store_phone }}">📞 Call Us</a></li>
+        </ul>
+        <div style="margin-top:16px;">
+          <a href="https://wa.me/{{ config.whatsapp_number }}" class="btn-whatsapp btn-sm" target="_blank">
+            💬 Chat on WhatsApp
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    © {{ config.brand_name }} {{ config.get('year', 2026) }} · Made with ❤️ in India
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

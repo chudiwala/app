@@ -1,0 +1,187 @@
+{% extends 'base.html' %}
+{% block title %}Checkout — {{ config.brand_name }}{% endblock %}
+
+{% block content %}
+<section style="padding:40px 0 70px;">
+  <div class="container">
+    <div class="section-header" style="text-align:left; margin-bottom:30px;">
+      <span class="section-eyebrow">Order Placement</span>
+      <h1 class="section-title" style="font-size:1.7rem;">Checkout 📦</h1>
+    </div>
+
+    <form method="POST" action="{{ url_for('checkout_page') }}" onsubmit="return fillCartJson(this)">
+      <input type="hidden" name="cart_json" id="cartJsonInput" value="">
+
+      <div class="checkout-grid">
+        <!-- LEFT: Delivery + Payment -->
+        <div>
+          <!-- Delivery Details -->
+          <div class="checkout-section">
+            <h3>📍 Delivery Details</h3>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>Full Name *</label>
+                <input type="text" name="name" class="form-input" required
+                       value="{{ customer.name if customer else '' }}" placeholder="Aapka poora naam">
+              </div>
+              <div class="form-group">
+                <label>Phone Number *</label>
+                <input type="tel" name="phone" class="form-input" required
+                       value="{{ customer.phone if customer else '' }}" placeholder="10-digit mobile number">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Email <span style="color:#B89CA2; font-weight:400; text-transform:none;">(optional)</span></label>
+              <input type="email" name="email" class="form-input"
+                     value="{{ customer.email if customer else '' }}" placeholder="email@example.com">
+            </div>
+            <div class="form-group">
+              <label>Full Address *</label>
+              <textarea name="address" class="form-input form-textarea" required rows="3"
+                        placeholder="House/Flat number, Street, Area, City, State">{{ '' }}</textarea>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>PIN Code *</label>
+                <input type="text" name="pincode" class="form-input" required maxlength="6"
+                       placeholder="6-digit PIN code" pattern="[0-9]{6}">
+              </div>
+              <div class="form-group">
+                <label>Landmark <span style="color:#B89CA2; font-weight:400; text-transform:none;">(optional)</span></label>
+                <input type="text" name="landmark" class="form-input" placeholder="Near school / temple...">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Special Instructions <span style="color:#B89CA2; font-weight:400; text-transform:none;">(optional)</span></label>
+              <textarea name="special_instructions" class="form-input form-textarea" rows="2"
+                        placeholder="Gift wrap, specific delivery time, etc."></textarea>
+            </div>
+          </div>
+
+          <!-- Payment Method -->
+          <div class="checkout-section">
+            <h3>💳 Payment Method</h3>
+
+            <!-- COD -->
+            <label class="payment-option">
+              <input type="radio" name="payment_method" value="COD" checked>
+              <div class="payment-icon">💵</div>
+              <div>
+                <strong>Cash on Delivery (COD)</strong>
+                <div style="font-size:0.82rem; color:#7A5C65; margin-top:2px;">Pay cash when order arrives at your door</div>
+              </div>
+            </label>
+
+            <!-- UPI -->
+            <label class="payment-option">
+              <input type="radio" name="payment_method" value="UPI" id="upiRadio"
+                     onchange="document.getElementById('upiDetails').style.display='block'"
+                     onclick="document.getElementById('upiDetails').style.display='block'">
+              <div class="payment-icon">📱</div>
+              <div>
+                <strong>UPI / Online Payment</strong>
+                <div style="font-size:0.82rem; color:#7A5C65; margin-top:2px;">Google Pay, PhonePe, BHIM or any UPI app</div>
+              </div>
+            </label>
+
+            <!-- UPI Details (hidden until UPI selected) -->
+            <div id="upiDetails" style="display:none;" class="upi-details">
+              <div style="display:flex; gap:20px; align-items:center; flex-wrap:wrap;">
+                <img src="{{ url_for('static', filename='images/upi_qr.png') }}"
+                     alt="UPI QR Code" class="upi-qr-img">
+                <div>
+                  <div style="font-size:0.78rem; color:#7A5C65; margin-bottom:6px;">Scan & Pay or use UPI ID:</div>
+                  <div class="upi-id-text">{{ config.upi_id }}</div>
+                  <div style="font-size:0.78rem; color:#7A5C65; margin-bottom:14px;">Pay to: {{ config.upi_name }}</div>
+                  <div class="form-group" style="margin:0;">
+                    <label>Enter UPI Transaction ID *</label>
+                    <input type="text" name="upi_txn_id" class="form-input"
+                           placeholder="12-digit transaction ID from your UPI app">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Order Summary -->
+        <div>
+          <div class="order-summary-box">
+            <h3 style="font-size:0.88rem; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:18px; color:#7A5C65; padding-bottom:12px; border-bottom:1px solid rgba(212,175,55,0.2);">Order Summary</h3>
+            <div id="checkoutItemsContainer">
+              <div style="text-align:center; padding:20px; color:#B89CA2; font-size:0.85rem;">Loading cart...</div>
+            </div>
+            <div style="border-top:2px solid rgba(212,175,55,0.2); margin-top:12px; padding-top:12px;">
+              <div class="checkout-item-row" style="font-weight:700; font-size:0.95rem; border-bottom:none;">
+                <span>Total</span>
+                <span id="checkoutTotal" style="color:#7A1635; font-size:1.1rem;">₹0</span>
+              </div>
+            </div>
+            <div style="margin-top:10px; font-size:0.76rem; color:#B89CA2; text-align:center;">
+              🚚 Free delivery included
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary btn-block btn-large" style="margin-top:16px;">
+            ✅ Place Order
+          </button>
+
+          <div style="text-align:center; margin-top:14px; font-size:0.78rem; color:#B89CA2;">
+            🔒 Secure checkout · COD & UPI accepted
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function fillCartJson(form) {
+  const cart = getCart();
+  if (cart.length === 0) {
+    alert('Cart khali hai! Pehle products add karein.');
+    return false;
+  }
+  document.getElementById('cartJsonInput').value = JSON.stringify(cart);
+  return true;
+}
+
+function renderCheckoutSummary() {
+  const cart = getCart();
+  const container = document.getElementById('checkoutItemsContainer');
+  if (!container) return;
+
+  if (cart.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:20px; color:#B89CA2; font-size:0.85rem;">Cart khali hai</div>';
+    return;
+  }
+
+  let html = '';
+  let total = 0;
+  cart.forEach(item => {
+    const itemTotal = (item.price || 0) * (item.quantity || 1);
+    total += itemTotal;
+    html += `
+      <div class="checkout-item-row">
+        <span>${item.title} <small style="color:#B89CA2;">×${item.quantity||1}</small></span>
+        <span>₹${itemTotal.toFixed(0)}</span>
+      </div>`;
+  });
+
+  container.innerHTML = html;
+  const totalEl = document.getElementById('checkoutTotal');
+  if (totalEl) totalEl.textContent = `₹${total.toFixed(0)}`;
+}
+
+document.addEventListener('DOMContentLoaded', renderCheckoutSummary);
+
+// Payment radio: show/hide COD notice
+document.querySelectorAll('input[name="payment_method"]').forEach(radio => {
+  radio.addEventListener('change', function() {
+    document.getElementById('upiDetails').style.display = this.value === 'UPI' ? 'block' : 'none';
+  });
+});
+</script>
+{% endblock %}

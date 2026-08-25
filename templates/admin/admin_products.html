@@ -1,0 +1,117 @@
+{% extends 'admin/admin_base.html' %}
+{% block page_title %}Products{% endblock %}
+{% block page_title_display %}Product Manager{% endblock %}
+
+{% block content %}
+
+<!-- Header Row -->
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+    <p style="color:#999; margin:0;">{{ products | length }} products total</p>
+    <a href="{{ url_for('admin_product_edit') }}" class="btn-admin-primary">
+        ➕ Add New Product
+    </a>
+</div>
+
+<!-- ========================= PRODUCTS TABLE ========================= -->
+<div class="admin-card">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Image</th>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Sizes</th>
+                    <th>Visibility</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr>
+                    <!-- Thumbnail Image -->
+                    <td>
+                        {% if product.images %}
+                            <img src="{{ url_for('uploaded_file', filename=product.images[0]) }}"
+                                 alt="{{ product.title }}" class="product-thumb-admin">
+                        {% else %}
+                            <img src="{{ url_for('static', filename='images/placeholder.jpg') }}"
+                                 alt="No image" class="product-thumb-admin">
+                        {% endif %}
+                    </td>
+
+                    <!-- Title -->
+                    <td>
+                        <strong>{{ product.title }}</strong><br>
+                        <small style="color:#999;">
+                            {{ config.currency_symbol }}{{ product.price | int }}
+                            {% if product.original_price and product.original_price > product.price %}
+                                <s>{{ config.currency_symbol }}{{ product.original_price | int }}</s>
+                            {% endif %}
+                        </small>
+                    </td>
+
+                    <td>{{ product.category }}</td>
+                    <td><strong>{{ config.currency_symbol }}{{ product.price | int }}</strong></td>
+
+                    <!-- Stock -->
+                    <td>
+                        <span class="{% if product.stock <= 5 %}low-stock{% else %}normal-stock{% endif %}">
+                            {{ product.stock }}
+                            {% if product.stock <= 5 %} ⚠️{% endif %}
+                        </span>
+                    </td>
+
+                    <!-- Sizes -->
+                    <td>
+                        {% for size in product.sizes[:3] %}
+                            <span class="size-tag">{{ size }}</span>
+                        {% endfor %}
+                        {% if product.sizes | length > 3 %}
+                            <span style="color:#999; font-size:0.8rem;">+{{ product.sizes | length - 3 }}</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Visibility Toggle -->
+                    <td>
+                        <form method="POST" action="{{ url_for('admin_toggle_product', product_id=product.id) }}">
+                            <button type="submit" class="toggle-btn {% if product.is_visible %}toggle-visible{% else %}toggle-hidden{% endif %}"
+                                    title="{{ 'Visible on website - Click to hide' if product.is_visible else 'Hidden - Click to show' }}">
+                                {% if product.is_visible %}👁️ Visible{% else %}🚫 Hidden{% endif %}
+                            </button>
+                        </form>
+                    </td>
+
+                    <!-- Action Buttons -->
+                    <td class="action-buttons-cell">
+                        <a href="{{ url_for('admin_product_edit', product_id=product.id) }}"
+                           class="action-btn action-edit">✏️ Edit</a>
+
+                        <a href="{{ url_for('admin_size_stock', product_id=product.id) }}"
+                           class="action-btn" style="background:#E8F5E9; color:#2E7D32; margin-right:4px;">📦 Stock</a>
+
+                        <form method="POST" action="{{ url_for('admin_delete_product', product_id=product.id) }}"
+                              onsubmit="return confirm('Delete this product permanently? This cannot be undone!');"
+                              style="display:inline;">
+                            <button type="submit" class="action-btn action-delete">🗑 Delete</button>
+                        </form>
+                    </td>
+
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" style="text-align:center; padding:40px; color:#999;">
+                        No products yet.
+                        <a href="{{ url_for('admin_product_edit') }}" style="color:var(--brand-red);">Add your first product →</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<!-- ========================= END PRODUCTS TABLE ========================= -->
+
+{% endblock %}

@@ -1,0 +1,154 @@
+{% extends 'admin/admin_base.html' %}
+{% block page_title %}{% if nav_item %}Edit Nav Item{% else %}Add Nav Item{% endif %}{% endblock %}
+{% block page_title_display %}{% if nav_item %}✏️ Edit Nav Item{% else %}➕ Add Nav Item{% endif %}{% endblock %}
+
+{% block content %}
+
+<div style="margin-bottom:20px;">
+  <a href="{{ url_for('admin_navigation') }}" class="btn-admin-secondary">← Back to Navigation</a>
+</div>
+
+<div style="max-width:600px;">
+  <div class="admin-card">
+    <div class="card-header"><h3>Nav Item Details</h3></div>
+    <div class="form-body">
+      <form method="POST">
+
+        <!-- Label -->
+        <div class="form-group">
+          <label>Display Label *</label>
+          <input type="text" name="label" class="form-input"
+                 value="{{ nav_item.label if nav_item else '' }}"
+                 placeholder="e.g. Bangles, Sale, Size Guide"
+                 required>
+          <div class="form-hint">This text appears in the navbar</div>
+        </div>
+
+        <!-- Link Type -->
+        <div class="form-group">
+          <label>Link Type *</label>
+          <select name="link_type" id="linkTypeSelect" class="form-input form-select"
+                  onchange="updateLinkFields(this.value)">
+            <option value="custom" {% if not nav_item or nav_item.link_type == 'custom' %}selected{% endif %}>Custom URL</option>
+            <option value="category" {% if nav_item and nav_item.link_type == 'category' %}selected{% endif %}>Category Page</option>
+            <option value="page" {% if nav_item and nav_item.link_type == 'page' %}selected{% endif %}>Site Page</option>
+          </select>
+        </div>
+
+        <!-- Custom URL field -->
+        <div class="form-group" id="customUrlGroup">
+          <label>URL / Link</label>
+          <input type="text" name="link_value" class="form-input"
+                 value="{{ nav_item.link_value if nav_item else '/' }}"
+                 placeholder="e.g. /size-guide or https://wa.me/919999999999"
+                 id="customUrlInput">
+          <div class="form-hint">Use <code>/route</code> for internal pages or full URL for external links</div>
+        </div>
+
+        <!-- Category dropdown (shown when type = category) -->
+        <div class="form-group" id="categoryGroup" style="display:none;">
+          <label>Select Category</label>
+          <select name="cat_slug" class="form-input form-select" id="catSlugSelect">
+            {% for cat in categories %}
+            <option value="{{ cat.slug }}"
+              {% if nav_item and nav_item.link_value == '/category/' ~ cat.slug %}selected{% endif %}>
+              {{ cat.name }} (/category/{{ cat.slug }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Parent Item (for sub-menu items) -->
+        <div class="form-group">
+          <label>Parent Item <span style="font-weight:400; text-transform:none;">(leave empty for top-level)</span></label>
+          <select name="parent_id" class="form-input form-select">
+            <option value="">— Top-level (appears in navbar directly)</option>
+            {% for parent in top_items %}
+              {% if not nav_item or parent.id != nav_item.id %}
+              <option value="{{ parent.id }}"
+                {% if nav_item and nav_item.parent_id == parent.id %}selected{% endif %}
+                {% if request.args.get('parent')|int == parent.id %}selected{% endif %}>
+                {{ parent.label }}
+              </option>
+              {% endif %}
+            {% endfor %}
+          </select>
+          <div class="form-hint">Sub-items appear in a dropdown under the parent item</div>
+        </div>
+
+        <!-- Visibility -->
+        <div class="form-group">
+          <label class="toggle-label">
+            <input type="checkbox" name="is_visible" {% if not nav_item or nav_item.is_visible %}checked{% endif %}>
+            <span class="toggle-switch"></span>
+            Show in navbar
+          </label>
+        </div>
+
+        <div style="display:flex; gap:12px; margin-top:24px;">
+          <button type="submit" class="btn-admin-primary btn-large">
+            {% if nav_item %}💾 Update Item{% else %}➕ Add Item{% endif %}
+          </button>
+          <a href="{{ url_for('admin_navigation') }}" class="btn-admin-secondary btn-large">Cancel</a>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick Examples -->
+  <div class="admin-card" style="background:#FAF5F0;">
+    <div class="form-body">
+      <h4 style="font-size:0.82rem; margin-bottom:10px;">📖 Quick Examples</h4>
+      <table style="width:100%; font-size:0.78rem; color:#7A5C65; border-collapse:collapse;">
+        <tr style="border-bottom:1px solid #E8DDD4;">
+          <td style="padding:7px 8px; font-weight:700;">Home</td>
+          <td>Custom URL</td>
+          <td><code>/</code></td>
+        </tr>
+        <tr style="border-bottom:1px solid #E8DDD4;">
+          <td style="padding:7px 8px; font-weight:700;">Bridal</td>
+          <td>Category</td>
+          <td><code>/category/bridal-chooda</code></td>
+        </tr>
+        <tr style="border-bottom:1px solid #E8DDD4;">
+          <td style="padding:7px 8px; font-weight:700;">Sale</td>
+          <td>Custom URL</td>
+          <td><code>/#products</code></td>
+        </tr>
+        <tr>
+          <td style="padding:7px 8px; font-weight:700;">WhatsApp</td>
+          <td>Custom URL</td>
+          <td><code>https://wa.me/91XXXXXXXXXX</code></td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function updateLinkFields(type) {
+  const customGroup = document.getElementById('customUrlGroup');
+  const catGroup    = document.getElementById('categoryGroup');
+  const urlInput    = document.getElementById('customUrlInput');
+
+  if (type === 'category') {
+    customGroup.style.display = 'none';
+    catGroup.style.display    = 'block';
+  } else if (type === 'page') {
+    customGroup.style.display = 'block';
+    catGroup.style.display    = 'none';
+    urlInput.placeholder = '/size-guide or /my-orders or /cart';
+  } else {
+    customGroup.style.display = 'block';
+    catGroup.style.display    = 'none';
+    urlInput.placeholder = '/sale or https://wa.me/91...';
+  }
+}
+// Initialize on load
+updateLinkFields(document.getElementById('linkTypeSelect').value);
+</script>
+{% endblock %}

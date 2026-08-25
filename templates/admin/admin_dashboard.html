@@ -1,0 +1,107 @@
+{% extends 'admin/admin_base.html' %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_title_display %}📊 Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- Stat Cards -->
+<div class="stat-cards-row">
+  <div class="stat-card stat-card-red">
+    <div class="stat-icon">📦</div>
+    <div>
+      <div class="stat-value">{{ today_orders }}</div>
+      <div class="stat-label">Today's Orders</div>
+    </div>
+  </div>
+  <div class="stat-card stat-card-gold">
+    <div class="stat-icon">💰</div>
+    <div>
+      <div class="stat-value">₹{{ today_revenue | int }}</div>
+      <div class="stat-label">Today's Revenue</div>
+    </div>
+  </div>
+  <div class="stat-card stat-card-orange">
+    <div class="stat-icon">⏳</div>
+    <div>
+      <div class="stat-value">{{ pending_orders }}</div>
+      <div class="stat-label">Pending Orders</div>
+    </div>
+  </div>
+  <div class="stat-card stat-card-green">
+    <div class="stat-icon">🪬</div>
+    <div>
+      <div class="stat-value">{{ recent_orders | length }}</div>
+      <div class="stat-label">Recent Orders</div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="quick-actions">
+  <a href="{{ url_for('admin_product_edit') }}" class="btn-admin-primary">+ Add Product</a>
+  <a href="{{ url_for('admin_orders') }}" class="btn-admin-secondary">📦 All Orders</a>
+  <a href="{{ url_for('admin_kanban') }}" class="btn-admin-secondary">📋 Kanban</a>
+  <a href="{{ url_for('admin_financials') }}" class="btn-admin-secondary">💰 Financials</a>
+  <a href="{{ url_for('admin_categories') }}" class="btn-admin-secondary">🗂 Categories</a>
+</div>
+
+<!-- Recent Orders -->
+<div class="admin-card">
+  <div class="card-header">
+    <h3>Recent Orders</h3>
+    <a href="{{ url_for('admin_orders') }}" class="card-header-link">View All →</a>
+  </div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Date</th>
+          <th>Customer</th>
+          <th>Items</th>
+          <th>Total</th>
+          <th>Payment</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in recent_orders %}
+        <tr style="cursor:pointer;" onclick="window.location='{{ url_for('admin_order_detail', order_id=order.id) }}'">
+          <td><strong>#{{ order.id }}</strong></td>
+          <td>
+            {{ order.created_at[:10] }}<br>
+            <small style="color:#B89CA2;">{{ order.created_at[11:16] if order.created_at | length > 10 else '' }}</small>
+          </td>
+          <td>
+            <strong>{{ order.customer_name }}</strong><br>
+            <small>{{ order.phone }}</small>
+          </td>
+          <td>{{ order.order_items | length }} item(s)</td>
+          <td><strong>₹{{ order.total | int }}</strong></td>
+          <td>
+            <span class="payment-tag payment-{{ order.payment_method | lower }}">{{ order.payment_method }}</span>
+          </td>
+          <td>
+            <span class="status-badge status-{{ order.status | lower | replace(' ','-') }}">
+              {{ order.status }}
+            </span>
+          </td>
+          <td>
+            <a href="{{ url_for('admin_order_detail', order_id=order.id) }}"
+               class="action-btn action-edit" onclick="event.stopPropagation()">View →</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" style="text-align:center; padding:40px; color:#B89CA2;">
+            Abhi tak koi order nahi aaya
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,272 @@
+{% extends 'admin/admin_base.html' %}
+{% block page_title %}{% if product %}Edit Product{% else %}Add Product{% endif %}{% endblock %}
+{% block page_title_display %}{% if product %}Edit: {{ product.title }}{% else %}Add New Product{% endif %}{% endblock %}
+
+{% block content %}
+
+<!-- Back Button -->
+<div style="margin-bottom:20px;">
+    <a href="{{ url_for('admin_products') }}" class="btn-admin-secondary">← Back to Products</a>
+</div>
+
+<!-- ========================= PRODUCT FORM ========================= -->
+<form method="POST"
+      action="{% if product %}{{ url_for('admin_product_edit', product_id=product.id) }}{% else %}{{ url_for('admin_product_edit') }}{% endif %}"
+      class="product-form" enctype="multipart/form-data">
+
+    <div class="form-two-col">
+
+        <!-- ===== LEFT: Main Details ===== -->
+        <div>
+
+            <div class="admin-card">
+                <div class="card-header"><h3>📝 Product Details</h3></div>
+                <div class="form-body">
+
+                    <div class="form-group">
+                        <label>Product Title *</label>
+                        <input type="text" name="title" class="form-input"
+                               value="{{ product.title if product else '' }}"
+                               placeholder="e.g. Red Bridal Chooda Set" required>
+                    </div>
+
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label>Category *</label>
+                            <select name="category" class="form-input form-select" required>
+                              <option value="">— Select Category —</option>
+                              {% for cat in categories %}
+                              <option value="{{ cat.slug }}"
+                                {% if product and product.category == cat.slug %}selected{% endif %}>
+                                {{ cat.name }}
+                              </option>
+                              {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Stock Quantity</label>
+                            <input type="number" name="stock" class="form-input"
+                                   value="{{ product.stock if product else 10 }}"
+                                   min="0" placeholder="0">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea name="description" class="form-input form-textarea" rows="4"
+                                  placeholder="Describe the bangles — material, occasion, design details...">{{ product.description if product else '' }}</textarea>
+                    </div>
+
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label>Selling Price ({{ config.currency_symbol }}) *</label>
+                            <input type="number" name="price" class="form-input"
+                                   value="{{ product.price if product else '' }}"
+                                   step="0.01" min="0" placeholder="e.g. 349" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Original Price ({{ config.currency_symbol }})
+                                <small style="color:#999;">(Optional — for showing discount)</small>
+                            </label>
+                            <input type="number" name="original_price" class="form-input"
+                                   value="{{ product.original_price if product else '' }}"
+                                   step="0.01" min="0" placeholder="e.g. 499">
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ===== SIZES ===== -->
+            <div class="admin-card" style="margin-top:20px;">
+                <div class="card-header"><h3>📏 Available Sizes</h3></div>
+                <div class="form-body">
+                    <p style="color:#999; font-size:0.85rem; margin-bottom:15px;">
+                        Select all bangle sizes available for this product.
+                    </p>
+                    <div class="sizes-checkbox-grid">
+                        {% for size in ['2.2', '2.4', '2.6', '2.8', '2.10'] %}
+                        <label class="size-checkbox-label">
+                            <input type="checkbox" name="sizes" value="{{ size }}"
+                                   {% if product and size in product.sizes %}checked{% endif %}
+                                   {% if not product %}checked{% endif %}>
+                            <span class="size-checkbox-display">{{ size }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== COLORS ===== -->
+            <div class="admin-card" style="margin-top:20px;">
+                <div class="card-header"><h3>🎨 Available Colors</h3></div>
+                <div class="form-body">
+                    <label>Colors (comma-separated)</label>
+                    <input type="text" name="colors" class="form-input"
+                           value="{{ product.colors | join(', ') if product else 'Red, Gold, Green' }}"
+                           placeholder="Red, Gold, Green, Blue, Pink">
+                    <small style="color:#999;">Enter color names separated by commas. E.g.: Red, Maroon, Gold</small>
+                </div>
+            </div>
+
+        </div>
+        <!-- ===== END LEFT ===== -->
+
+        <!-- ===== RIGHT: Images & Visibility ===== -->
+        <div>
+
+            <!-- Visibility -->
+            <div class="admin-card">
+                <div class="card-header"><h3>👁️ Visibility</h3></div>
+                <div class="form-body">
+                    <label class="toggle-label">
+                        <input type="checkbox" name="is_visible" id="visibleToggle"
+                               {% if not product or product.is_visible %}checked{% endif %}>
+                        <span class="toggle-switch"></span>
+                        <span id="visibleLabel">Show on Website</span>
+                    </label>
+                    <p style="color:#999; font-size:0.85rem; margin-top:10px;">
+                        Uncheck to hide this product from customers without deleting it.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Image Upload -->
+            <div class="admin-card" style="margin-top:20px;">
+                <div class="card-header"><h3>🖼 Product Images</h3></div>
+                <div class="form-body">
+
+                    <!-- Existing Images Preview -->
+                    <div class="image-preview-grid" id="imagePreviewGrid">
+                        {% if product and product.images %}
+                            {% for img in product.images %}
+                            <div class="img-preview-item" id="imgItem_{{ loop.index }}">
+                                <img src="{{ url_for('uploaded_file', filename=img) }}" alt="Product image">
+                                <button type="button" class="img-delete-btn"
+                                        onclick="deleteImageEntry('{{ img }}', this.parentElement)">✕</button>
+                            </div>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+
+                    <!-- Upload Area -->
+                    <div class="image-upload-area" id="uploadArea"
+                         onclick="document.getElementById('imageFileInput').click()"
+                         ondragover="event.preventDefault(); this.classList.add('drag-over')"
+                         ondragleave="this.classList.remove('drag-over')"
+                         ondrop="handleImageDrop(event)">
+                        <span class="upload-icon">📷</span>
+                        <p>Click to upload image<br><small>or drag and drop here</small></p>
+                        <small style="color:#999;">JPG, PNG, WEBP — Max 5MB</small>
+                    </div>
+
+                    <!-- Hidden file input -->
+                    <input type="file" id="imageFileInput" accept="image/*" multiple
+                           style="display:none;" onchange="handleImageSelect(this.files)">
+
+                    <!-- Upload progress indicator -->
+                    <div id="uploadProgress" style="display:none; margin-top:10px; color:#8B1A1A;">
+                        ⏳ Uploading image...
+                    </div>
+
+                    <!-- Hidden field: JSON array of image filenames -->
+                    <input type="hidden" name="images_json" id="imagesJsonField"
+                           value="{{ product.images | tojson if product else '[]' }}">
+
+                </div>
+            </div>
+
+        </div>
+        <!-- ===== END RIGHT ===== -->
+
+    </div>
+
+    <!-- Save Button -->
+    <div style="margin-top:25px; display:flex; gap:15px;">
+        <button type="submit" class="btn-admin-primary btn-large">
+            💾 {% if product %}Update Product{% else %}Add Product{% endif %}
+        </button>
+        <a href="{{ url_for('admin_products') }}" class="btn-admin-secondary btn-large">
+            Cancel
+        </a>
+    </div>
+
+</form>
+<!-- ========================= END PRODUCT FORM ========================= -->
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Initialize image array from existing product data
+let imagesArray = JSON.parse(document.getElementById('imagesJsonField').value || '[]');
+
+// Update visibility label text based on checkbox state
+document.getElementById('visibleToggle').addEventListener('change', function() {
+    document.getElementById('visibleLabel').textContent =
+        this.checked ? 'Show on Website' : 'Hidden from Website';
+});
+
+// Handle file selection from input
+function handleImageSelect(files) {
+    Array.from(files).forEach(file => uploadImageFile(file));
+}
+
+// Handle drag-and-drop
+function handleImageDrop(event) {
+    event.preventDefault();
+    document.getElementById('uploadArea').classList.remove('drag-over');
+    const files = event.dataTransfer.files;
+    Array.from(files).forEach(file => uploadImageFile(file));
+}
+
+// Upload image via AJAX to /api/upload-image
+function uploadImageFile(file) {
+    const formData = new FormData();
+    formData.append('image', file);
+
+    document.getElementById('uploadProgress').style.display = 'block';
+
+    fetch('/api/upload-image', { method: 'POST', body: formData })
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('uploadProgress').style.display = 'none';
+            if (data.success) {
+                imagesArray.push(data.filename);
+                updateImagesField();
+                addImagePreview(data.filename);
+            } else {
+                alert('Upload failed: ' + data.error);
+            }
+        })
+        .catch(() => {
+            document.getElementById('uploadProgress').style.display = 'none';
+            alert('Upload failed. Please try again.');
+        });
+}
+
+// Add image preview card to grid
+function addImagePreview(filename) {
+    const grid = document.getElementById('imagePreviewGrid');
+    const div  = document.createElement('div');
+    div.className = 'img-preview-item';
+    div.innerHTML = `
+        <img src="/uploads/${filename}" alt="Uploaded image">
+        <button type="button" class="img-delete-btn" onclick="deleteImageEntry('${filename}', this.parentElement)">✕</button>
+    `;
+    grid.appendChild(div);
+}
+
+// Delete an image from the array and preview
+function deleteImageEntry(filename, elem) {
+    imagesArray = imagesArray.filter(f => f !== filename);
+    updateImagesField();
+    elem.remove();
+}
+
+// Sync imagesArray to hidden form field
+function updateImagesField() {
+    document.getElementById('imagesJsonField').value = JSON.stringify(imagesArray);
+}
+</script>
+{% endblock %}

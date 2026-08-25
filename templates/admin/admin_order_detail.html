@@ -1,0 +1,248 @@
+{% extends 'admin/admin_base.html' %}
+{% block page_title %}Order #{{ order.id }}{% endblock %}
+{% block page_title_display %}Order #{{ order.id }} Detail{% endblock %}
+
+{% block extra_head %}
+<style>
+/* Print styles — invoice prints cleanly */
+@media print {
+    .no-print { display: none !important; }
+    .print-only { display: block !important; }
+    .admin-layout { display: block !important; }
+    .sidebar, .topbar { display: none !important; }
+    .main-content { margin: 0 !important; padding: 0 !important; }
+    .page-content { padding: 0 !important; }
+    body { background: white !important; }
+}
+.print-only { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Back + Action Bar -->
+<div class="no-print" style="display:flex; gap:10px; align-items:center; margin-bottom:20px; flex-wrap:wrap;">
+    <a href="{{ url_for('admin_orders') }}" class="btn-admin-secondary">← Orders</a>
+    <a href="{{ url_for('admin_kanban') }}" class="btn-admin-secondary">📋 Kanban</a>
+
+    <!-- Print Invoice (dedicated page) -->
+    <a href="{{ url_for('admin_invoice_print', order_id=order.id) }}" target="_blank"
+       class="btn-admin-primary">🖨️ Print Invoice</a>
+
+    <!-- WhatsApp Triggers -->
+    <div style="margin-left:auto; display:flex; gap:6px; flex-wrap:wrap;">
+      <span style="font-size:0.75rem; color:var(--text-muted); align-self:center; white-space:nowrap;">💬 WhatsApp:</span>
+      <a href="{{ url_for('admin_whatsapp_trigger', order_id=order.id, msg_type='confirmed') }}"
+         target="_blank" class="btn-wa-trigger">✅ Confirmed</a>
+      <a href="{{ url_for('admin_whatsapp_trigger', order_id=order.id, msg_type='dispatched') }}"
+         target="_blank" class="btn-wa-trigger">📦 Dispatched</a>
+      <a href="{{ url_for('admin_whatsapp_trigger', order_id=order.id, msg_type='out_for_delivery') }}"
+         target="_blank" class="btn-wa-trigger">🛵 Out for Delivery</a>
+    </div>
+</div>
+
+<!-- ========================= PRINTABLE INVOICE (shown only when printing) ========================= -->
+<div class="print-only invoice-print">
+    <div style="text-align:center; border-bottom:2px solid #333; padding-bottom:15px; margin-bottom:15px;">
+        <h1 style="margin:0; font-size:1.5rem;">{{ config.brand_name }}</h1>
+        <p style="margin:5px 0; color:#555;">{{ config.store_address }}</p>
+        <p style="margin:5px 0;">Phone: {{ config.store_phone }}</p>
+        <h2 style="margin-top:15px; font-size:1.2rem;">INVOICE / ORDER RECEIPT</h2>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; margin-bottom:15px;">
+        <div>
+            <p><strong>Order #:</strong> {{ order.id }}</p>
+            <p><strong>Date:</strong> {{ order.created_at[:10] }}</p>
+            <p><strong>Payment:</strong> {{ order.payment_method }}
+                {% if order.upi_txn_id %}(TXN: {{ order.upi_txn_id }}){% endif %}
+            </p>
+        </div>
+        <div style="text-align:right;">
+            <p><strong>Customer:</strong> {{ order.customer_name }}</p>
+            <p><strong>Phone:</strong> {{ order.phone }}</p>
+            <p><strong>Status:</strong> {{ order.status }}</p>
+        </div>
+    </div>
+
+    <div style="border:1px solid #ccc; padding:10px; margin-bottom:15px;">
+        <strong>Delivery Address:</strong><br>
+        {{ order.address }},
+        {% if order.landmark %}{{ order.landmark }},{% endif %}
+        Pincode: {{ order.pincode }}
+    </div>
+
+    {% if order.special_instructions %}
+    <div style="border:2px solid #e65100; padding:10px; margin-bottom:15px; background:#fff3e0;">
+        <strong>⚠ Special Instructions:</strong> {{ order.special_instructions }}
+    </div>
+    {% endif %}
+
+    <table style="width:100%; border-collapse:collapse; margin-bottom:15px;">
+        <thead>
+            <tr style="background:#f5f5f5; border-bottom:2px solid #333;">
+                <th style="padding:8px; text-align:left;">Item</th>
+                <th style="padding:8px;">Size</th>
+                <th style="padding:8px;">Color</th>
+                <th style="padding:8px;">Qty</th>
+                <th style="padding:8px; text-align:right;">Price</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.order_items %}
+            <tr style="border-bottom:1px solid #eee;">
+                <td style="padding:8px;">{{ item.title }}</td>
+                <td style="padding:8px; text-align:center;">{{ item.size }}</td>
+                <td style="padding:8px; text-align:center;">{{ item.color }}</td>
+                <td style="padding:8px; text-align:center;">{{ item.quantity }}</td>
+                <td style="padding:8px; text-align:right;">{{ config.currency_symbol }}{{ ((item.price or 0) * (item.quantity or 1)) | int }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr style="border-top:2px solid #333;">
+                <td colspan="4" style="padding:8px; text-align:right;"><strong>TOTAL:</strong></td>
+                <td style="padding:8px; text-align:right; font-size:1.1rem;"><strong>{{ config.currency_symbol }}{{ order.total | int }}</strong></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div style="text-align:center; border-top:1px solid #ccc; padding-top:15px; color:#555; font-size:0.9rem;">
+        Thank you for shopping with {{ config.brand_name }}! 🪬<br>
+        For queries: {{ config.store_phone }}
+    </div>
+</div>
+<!-- ========================= END INVOICE ========================= -->
+
+<!-- ========================= SCREEN VIEW (no-print) ========================= -->
+<div class="no-print">
+
+    <!-- ===== STATUS STEPPER ===== -->
+    <div class="admin-card">
+        <div class="card-header">
+            <h3>📦 Order Status</h3>
+        </div>
+        <div class="status-stepper">
+            {% set step_icons = ['📦', '⚙️', '🛵', '🚚', '✅'] %}
+            {% for status in statuses %}
+            {% set idx = loop.index0 %}
+            {% set current_idx = statuses.index(order.status) %}
+            <div class="stepper-step
+                {% if idx < current_idx %}completed
+                {% elif idx == current_idx %}active
+                {% endif %}">
+                <div class="stepper-circle">{{ step_icons[idx] }}</div>
+                <div class="stepper-label">{{ status }}</div>
+                {% if not loop.last %}
+                <div class="stepper-line {% if idx < current_idx %}completed{% endif %}"></div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Move to Next Status Button -->
+        {% if order.status != 'Delivered' %}
+        <div style="margin-top:20px; text-align:center;">
+            <form method="POST" action="{{ url_for('admin_update_status', order_id=order.id) }}"
+                  onsubmit="return confirm('Move order to next status?')">
+                {% set next_idx = statuses.index(order.status) + 1 %}
+                {% if next_idx < statuses | length %}
+                <button type="submit" class="btn-admin-primary btn-large">
+                    ✅ Move to: <strong>{{ statuses[next_idx] }}</strong>
+                </button>
+                {% endif %}
+            </form>
+        </div>
+        {% else %}
+        <div style="margin-top:20px; text-align:center;">
+            <span class="status-badge status-delivered" style="font-size:1rem; padding:10px 20px;">
+                ✅ Order Delivered — Complete!
+            </span>
+        </div>
+        {% endif %}
+    </div>
+    <!-- ===== END STATUS STEPPER ===== -->
+
+    <!-- ===== ORDER INFO GRID ===== -->
+    <div class="order-detail-grid">
+
+        <!-- Customer & Delivery Card -->
+        <div class="admin-card">
+            <div class="card-header"><h3>👤 Customer & Delivery</h3></div>
+            <div class="detail-field"><label>Name</label><span>{{ order.customer_name }}</span></div>
+            <div class="detail-field"><label>Phone</label><span>{{ order.phone }}</span></div>
+            <div class="detail-field"><label>Email</label><span>{{ order.email or '—' }}</span></div>
+            <div class="detail-field"><label>Address</label><span>{{ order.address }}</span></div>
+            <div class="detail-field"><label>Pincode</label><span>{{ order.pincode }}</span></div>
+            <div class="detail-field"><label>Landmark</label><span>{{ order.landmark or '—' }}</span></div>
+        </div>
+
+        <!-- Payment Card -->
+        <div class="admin-card">
+            <div class="card-header"><h3>💳 Payment</h3></div>
+            <div class="detail-field"><label>Method</label>
+                <span class="payment-tag payment-{{ order.payment_method | lower }}">{{ order.payment_method }}</span>
+            </div>
+            {% if order.upi_txn_id %}
+            <div class="detail-field"><label>UPI Transaction ID</label><span><code>{{ order.upi_txn_id }}</code></span></div>
+            {% endif %}
+            <div class="detail-field"><label>Order Total</label>
+                <span style="font-size:1.2rem; font-weight:700; color:var(--brand-red);">
+                    {{ config.currency_symbol }}{{ order.total | int }}
+                </span>
+            </div>
+        </div>
+
+    </div>
+    <!-- ===== END ORDER INFO GRID ===== -->
+
+    <!-- ===== SPECIAL INSTRUCTIONS (highlighted if present) ===== -->
+    {% if order.special_instructions %}
+    <div class="special-instr-admin-box">
+        <h3>⚠️ Special Instructions from Customer</h3>
+        <p>{{ order.special_instructions }}</p>
+    </div>
+    {% endif %}
+
+    <!-- ===== ORDER ITEMS TABLE ===== -->
+    <div class="admin-card">
+        <div class="card-header"><h3>🛒 Ordered Items</h3></div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Item Name</th>
+                        <th>Size</th>
+                        <th>Color</th>
+                        <th>Qty</th>
+                        <th>Unit Price</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in order.order_items %}
+                    <tr>
+                        <td>{{ item.title }}</td>
+                        <td>{{ item.size or '—' }}</td>
+                        <td>{{ item.color or '—' }}</td>
+                        <td>{{ item.quantity or 1 }}</td>
+                        <td>{{ config.currency_symbol }}{{ (item.price or 0) | int }}</td>
+                        <td><strong>{{ config.currency_symbol }}{{ ((item.price or 0) * (item.quantity or 1)) | int }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="table-total-row">
+                        <td colspan="5"><strong>Grand Total</strong></td>
+                        <td><strong>{{ config.currency_symbol }}{{ order.total | int }}</strong></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+    <!-- ===== END ORDER ITEMS ===== -->
+
+</div>
+<!-- End Screen View -->
+
+{% endblock %}

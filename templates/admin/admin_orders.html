@@ -1,0 +1,104 @@
+{% extends 'admin/admin_base.html' %}
+{% block page_title %}Orders{% endblock %}
+{% block page_title_display %}All Orders{% endblock %}
+
+{% block content %}
+
+<!-- ========================= STATUS FILTER TABS ========================= -->
+<div class="filter-tabs">
+    <a href="{{ url_for('admin_orders') }}"
+       class="filter-tab {% if current_status == 'All' %}active{% endif %}">All</a>
+    {% for status in statuses %}
+    <a href="{{ url_for('admin_orders', status=status) }}"
+       class="filter-tab {% if current_status == status %}active{% endif %}">
+        {% if status == 'New Order' %}🔴
+        {% elif status == 'In Packing' %}🟠
+        {% elif status == 'Rider Assigned' %}🟣
+        {% elif status == 'Out for Delivery' %}🔵
+        {% elif status == 'Delivered' %}🟢
+        {% endif %}
+        {{ status }}
+    </a>
+    {% endfor %}
+</div>
+<!-- ========================= END FILTER TABS ========================= -->
+
+<!-- ========================= ORDERS TABLE ========================= -->
+<div class="admin-card" style="margin-top:20px;">
+    <div class="card-header">
+        <h3>
+            {% if current_status == 'All' %}All Orders{% else %}{{ current_status }}{% endif %}
+            <span class="count-badge">{{ orders | length }}</span>
+        </h3>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Date & Time</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Payment</th>
+                    <th>Special</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr onclick="window.location='{{ url_for('admin_order_detail', order_id=order.id) }}'"
+                    style="cursor:pointer;">
+                    <td><strong>#{{ order.id }}</strong></td>
+                    <td>
+                        {{ order.created_at[:10] }}<br>
+                        <small style="color:#999;">{{ order.created_at[11:16] if order.created_at | length > 10 else '' }}</small>
+                    </td>
+                    <td>
+                        <strong>{{ order.customer_name }}</strong><br>
+                        <small>{{ order.phone }}</small>
+                    </td>
+                    <td>{{ order.order_items | length }} item(s)</td>
+                    <td><strong>{{ config.currency_symbol }}{{ order.total | int }}</strong></td>
+                    <td>
+                        <span class="payment-tag payment-{{ order.payment_method | lower }}">
+                            {{ order.payment_method }}
+                        </span>
+                    </td>
+                    <td style="text-align:center;">
+                        {% if order.special_instructions %}
+                            <span title="{{ order.special_instructions }}" style="font-size:1.2rem; cursor:help;">⚠️</span>
+                        {% else %}
+                            <span style="color:#ccc;">—</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="status-badge status-{{ order.status | lower | replace(' ', '-') }}">
+                            {{ order.status }}
+                        </span>
+                    </td>
+                    <td onclick="event.stopPropagation();">
+                        <a href="{{ url_for('admin_order_detail', order_id=order.id) }}"
+                           class="action-btn">View →</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" style="text-align:center; color:#999; padding:40px;">
+                        {% if current_status == 'All' %}
+                            No orders yet.
+                        {% else %}
+                            No orders with status "{{ current_status }}".
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<!-- ========================= END ORDERS TABLE ========================= -->
+
+{% endblock %}

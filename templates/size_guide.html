@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+{% block title %}Bangle Size Guide — {{ config.brand_name }}{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top:40px; padding-bottom:60px; max-width:800px;">
+
+    <!-- Page Title -->
+    <div class="section-header" style="margin-bottom:30px;">
+        <h1 class="section-title">📏 Bangle Size Guide</h1>
+        <p class="section-subtitle">Find your perfect bangle size in 2 easy steps</p>
+    </div>
+
+    <!-- ========================= CALCULATOR ========================= -->
+    <div class="size-calculator">
+        <h2>Step 1: Measure Your Wrist</h2>
+        <p class="calc-help">Take a measuring tape and wrap it around your wrist at its widest point (usually just below the wrist bone). Note the measurement.</p>
+
+        <!-- HOW TO MEASURE STEPS -->
+        <div class="measure-steps">
+            <div class="measure-step">
+                <span class="step-num">1</span>
+                <p>Take a soft measuring tape or a strip of paper</p>
+            </div>
+            <div class="measure-step">
+                <span class="step-num">2</span>
+                <p>Wrap it around the widest part of your hand (knuckles), as if slipping on a bangle</p>
+            </div>
+            <div class="measure-step">
+                <span class="step-num">3</span>
+                <p>Note the measurement where the tape meets the starting point</p>
+            </div>
+        </div>
+
+        <!-- Calculator Input -->
+        <div class="calc-input-row">
+            <div class="calc-input-group">
+                <input type="number" id="wristMeasurement" placeholder="Enter measurement"
+                       class="calc-input" step="0.1" min="5" max="10">
+
+                <!-- Unit toggle -->
+                <div class="unit-toggle">
+                    <button class="unit-btn active" id="btnCm" onclick="setUnit('cm')">cm</button>
+                    <button class="unit-btn" id="btnInch" onclick="setUnit('inches')">inches</button>
+                </div>
+            </div>
+
+            <button class="btn-primary" onclick="calculateSize()" style="padding:12px 30px;">
+                Find My Size →
+            </button>
+        </div>
+
+        <!-- Result Box (shown after calculation) -->
+        <div class="calc-result" id="calcResult" style="display:none;">
+            <div class="result-badge">
+                <span class="result-label">Your Size</span>
+                <span class="result-size" id="resultSize">—</span>
+            </div>
+            <p class="result-desc" id="resultDesc"></p>
+            <a href="{{ url_for('index') }}#products" class="btn-primary" style="margin-top:15px; display:inline-block;">
+                Shop This Size →
+            </a>
+        </div>
+    </div>
+    <!-- ========================= END CALCULATOR ========================= -->
+
+    <!-- ========================= SIZE CHART ========================= -->
+    <div style="margin-top:40px;">
+        <h2>Step 2: Bangle Size Reference Chart</h2>
+        <p style="color:var(--text-muted); margin-bottom:20px;">Indian bangle sizes are measured in diameter (inches). Use this chart to confirm your size.</p>
+
+        <table class="size-chart-table">
+            <thead>
+                <tr>
+                    <th>Bangle Size</th>
+                    <th>Diameter (inches)</th>
+                    <th>Wrist Circumference (cm)</th>
+                    <th>Wrist Circumference (inches)</th>
+                    <th>Best For</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>2.2</strong></td>
+                    <td>2.2"</td>
+                    <td>5.6 cm</td>
+                    <td>2.2"</td>
+                    <td>Very Slim / XS wrist</td>
+                </tr>
+                <tr>
+                    <td><strong>2.4</strong></td>
+                    <td>2.4"</td>
+                    <td>6.1 cm</td>
+                    <td>2.4"</td>
+                    <td>Slim / S wrist</td>
+                </tr>
+                <tr class="highlight-row">
+                    <td><strong>2.6</strong></td>
+                    <td>2.6"</td>
+                    <td>6.6 cm</td>
+                    <td>2.6"</td>
+                    <td>Medium (Most Common) ⭐</td>
+                </tr>
+                <tr>
+                    <td><strong>2.8</strong></td>
+                    <td>2.8"</td>
+                    <td>7.1 cm</td>
+                    <td>2.8"</td>
+                    <td>Medium-Large / M-L wrist</td>
+                </tr>
+                <tr>
+                    <td><strong>2.10</strong></td>
+                    <td>2.10"</td>
+                    <td>7.6 cm</td>
+                    <td>3.0"</td>
+                    <td>Large / XL wrist</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p style="margin-top:15px; font-size:0.85rem; color:var(--text-muted);">
+            💡 <strong>Tip:</strong> If you're between two sizes, choose the larger one for comfortable wear.
+            Bangles should slide on with a little effort — not too tight, not too loose.
+        </p>
+    </div>
+    <!-- ========================= END SIZE CHART ========================= -->
+
+    <!-- WhatsApp Help -->
+    <div class="wa-help-box">
+        <p>Still confused about your size? We'll help!</p>
+        <a href="https://wa.me/{{ config.whatsapp_number }}?text=Hi! I need help finding my bangle size."
+           class="btn-whatsapp" target="_blank">
+            💬 Ask on WhatsApp
+        </a>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Current unit (cm or inches)
+let currentUnit = 'cm';
+
+// Standard bangle sizes: size label → wrist circumference in cm
+const BANGLE_SIZES = [
+    { size: '2.2',  wristCm: 5.6,  label: 'Very Slim / XS' },
+    { size: '2.4',  wristCm: 6.1,  label: 'Slim / S' },
+    { size: '2.6',  wristCm: 6.6,  label: 'Medium (Most Common)' },
+    { size: '2.8',  wristCm: 7.1,  label: 'Medium-Large / M-L' },
+    { size: '2.10', wristCm: 7.6,  label: 'Large / XL' },
+];
+
+// Switch between cm and inches
+function setUnit(unit) {
+    currentUnit = unit;
+    document.getElementById('btnCm').classList.toggle('active', unit === 'cm');
+    document.getElementById('btnInch').classList.toggle('active', unit === 'inches');
+    document.getElementById('wristMeasurement').placeholder =
+        unit === 'cm' ? 'Enter measurement (cm)' : 'Enter measurement (inches)';
+}
+
+// Main calculation function
+function calculateSize() {
+    const val = parseFloat(document.getElementById('wristMeasurement').value);
+
+    if (isNaN(val) || val <= 0) {
+        alert('Please enter a valid wrist measurement!');
+        return;
+    }
+
+    // Convert to cm if needed
+    let wristCm = currentUnit === 'inches' ? val * 2.54 : val;
+
+    // Add 0.5cm comfort allowance, then find nearest size
+    let measureForBangle = wristCm + 0.5;
+    let best = BANGLE_SIZES[0];
+    let minDiff = Infinity;
+
+    for (const entry of BANGLE_SIZES) {
+        const diff = Math.abs(entry.wristCm - measureForBangle);
+        if (diff < minDiff) {
+            minDiff = diff;
+            best = entry;
+        }
+    }
+
+    // Show result
+    document.getElementById('resultSize').textContent = best.size;
+    document.getElementById('resultDesc').textContent =
+        `${best.label} — Your wrist is ${wristCm.toFixed(1)} cm. ` +
+        `With comfort allowance, bangle size ${best.size} fits best.`;
+    document.getElementById('calcResult').style.display = 'flex';
+
+    // Highlight the matching row in size chart
+    document.querySelectorAll('.size-chart-table tbody tr').forEach(tr => {
+        const sizeCell = tr.querySelector('td:first-child strong');
+        if (sizeCell && sizeCell.textContent === best.size) {
+            tr.style.background = '#fef3c7';
+            tr.style.fontWeight = 'bold';
+        } else {
+            tr.style.background = '';
+            tr.style.fontWeight = '';
+        }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends 'admin/admin_base.html' %}
+{% block page_title %}Navigation Manager{% endblock %}
+{% block page_title_display %}🔗 Navigation Manager{% endblock %}
+
+{% block content %}
+
+<!-- Header Row -->
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
+  <div>
+    <h2 style="font-size:1.1rem; margin-bottom:4px;">Navbar Builder</h2>
+    <p style="font-size:0.82rem; color:#7A5C65;">Manage the storefront menu bar — add, reorder, show/hide links and dropdowns.</p>
+  </div>
+  <a href="{{ url_for('admin_nav_edit') }}" class="btn-admin-primary">+ Add Nav Item</a>
+</div>
+
+<!-- Live Navbar Preview -->
+<div class="nav-preview-bar" style="margin-bottom:24px;">
+  <span class="nav-preview-label">Live Preview →</span>
+  {% for entry in nav_tree %}
+    {% set item = entry.item %}
+    {% set children = entry.children %}
+    <span class="nav-preview-item" style="position:relative;">
+      {{ item.label }}
+      {% if children %} ▾{% endif %}
+    </span>
+  {% endfor %}
+  <span class="nav-preview-badge">🛒 Cart</span>
+  <span class="nav-preview-badge">Login</span>
+  <a href="{{ url_for('index') }}" class="btn-admin-secondary btn-sm" target="_blank" style="margin-left:auto;">🌐 See Live Site</a>
+</div>
+
+<!-- Nav Tree -->
+{% if nav_tree %}
+<ul class="nav-tree-list">
+  {% for entry in nav_tree %}
+  {% set item = entry.item %}
+  {% set children = entry.children %}
+  <li class="nav-tree-item">
+    <!-- Top-level item header -->
+    <div class="nav-tree-header">
+      <!-- Reorder -->
+      <div class="move-btns">
+        <form method="POST" action="{{ url_for('admin_move_nav', nav_id=item.id) }}" style="display:inline;">
+          <input type="hidden" name="direction" value="up">
+          <button class="move-btn" title="Move Up">▲</button>
+        </form>
+        <form method="POST" action="{{ url_for('admin_move_nav', nav_id=item.id) }}" style="display:inline;">
+          <input type="hidden" name="direction" value="down">
+          <button class="move-btn" title="Move Down">▼</button>
+        </form>
+      </div>
+
+      <!-- Info -->
+      <span class="nav-tree-label">{{ item.label }}</span>
+      <span class="nav-link-type">{{ item.link_type }}</span>
+      <span class="nav-link-value">{{ item.link_value }}</span>
+      {% if children %}
+      <span class="count-badge">{{ children | length }} sub-items</span>
+      {% endif %}
+
+      <!-- Status badge -->
+      {% if item.is_visible %}
+      <span style="font-size:0.72rem; background:#E8F5E9; color:#2E7D32; padding:2px 10px; border-radius:10px; font-weight:700;">👁 Visible</span>
+      {% else %}
+      <span style="font-size:0.72rem; background:#FFEBEE; color:#7A1635; padding:2px 10px; border-radius:10px; font-weight:700;">🙈 Hidden</span>
+      {% endif %}
+
+      <!-- Actions -->
+      <div style="display:flex; gap:6px; flex-shrink:0;">
+        <form method="POST" action="{{ url_for('admin_toggle_nav', nav_id=item.id) }}" style="display:inline;">
+          <button class="action-btn" style="background:#FFF3E0; color:#E65100;" title="Toggle Visibility">👁</button>
+        </form>
+        <a href="{{ url_for('admin_nav_edit', nav_id=item.id) }}" class="action-btn action-edit">✏️ Edit</a>
+        <a href="{{ url_for('admin_nav_edit') }}?parent={{ item.id }}" class="action-btn" style="background:#E8F5E9; color:#2E7D32;">+ Sub</a>
+        <form method="POST" action="{{ url_for('admin_delete_nav', nav_id=item.id) }}" style="display:inline;"
+              onsubmit="return confirm('Delete \'{{ item.label }}\' and all its sub-items?')">
+          <button class="action-btn action-delete" type="submit">🗑</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Sub-menu children -->
+    {% if children %}
+    <div class="nav-children">
+      <div style="font-size:0.72rem; color:#7A5C65; margin-bottom:8px; text-transform:uppercase; letter-spacing:1px;">
+        Sub-menu items (dropdown)
+      </div>
+      {% for child in children %}
+      <div class="nav-child-item">
+        <div class="move-btns">
+          <form method="POST" action="{{ url_for('admin_move_nav', nav_id=child.id) }}" style="display:inline;">
+            <input type="hidden" name="direction" value="up">
+            <button class="move-btn">▲</button>
+          </form>
+          <form method="POST" action="{{ url_for('admin_move_nav', nav_id=child.id) }}" style="display:inline;">
+            <input type="hidden" name="direction" value="down">
+            <button class="move-btn">▼</button>
+          </form>
+        </div>
+        <span class="nav-child-label">{{ child.label }}</span>
+        <span class="nav-link-type">{{ child.link_type }}</span>
+        <span class="nav-link-value">{{ child.link_value }}</span>
+        {% if not child.is_visible %}
+        <span style="font-size:0.68rem; color:#7A1635;">(hidden)</span>
+        {% endif %}
+        <div style="display:flex; gap:6px; margin-left:auto; flex-shrink:0;">
+          <form method="POST" action="{{ url_for('admin_toggle_nav', nav_id=child.id) }}" style="display:inline;">
+            <button class="action-btn" style="background:#FFF3E0; color:#E65100;">👁</button>
+          </form>
+          <a href="{{ url_for('admin_nav_edit', nav_id=child.id) }}" class="action-btn action-edit">✏️</a>
+          <form method="POST" action="{{ url_for('admin_delete_nav', nav_id=child.id) }}" style="display:inline;"
+                onsubmit="return confirm('Delete \'{{ child.label }}\'?')">
+            <button class="action-btn action-delete" type="submit">🗑</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+  </li>
+  {% endfor %}
+</ul>
+
+{% else %}
+<div class="admin-card" style="text-align:center; padding:60px;">
+  <div style="font-size:2.5rem; margin-bottom:16px;">🔗</div>
+  <h3 style="font-size:1rem; margin-bottom:8px;">Koi nav item nahi hai</h3>
+  <p style="font-size:0.85rem; color:#7A5C65; margin-bottom:20px;">Pehla menu item add karein</p>
+  <a href="{{ url_for('admin_nav_edit') }}" class="btn-admin-primary">+ Add First Item</a>
+</div>
+{% endif %}
+
+<!-- Quick Tips -->
+<div class="admin-card" style="background:#FAF5F0; margin-top:20px;">
+  <div class="form-body">
+    <h4 style="font-size:0.82rem; margin-bottom:10px;">💡 Navigation Tips</h4>
+    <ul style="font-size:0.8rem; color:#7A5C65; line-height:2;">
+      <li><strong>Top-level items</strong> appear directly in the navbar</li>
+      <li><strong>Sub-items</strong> appear in a dropdown when hovering on the parent</li>
+      <li>Use <strong>Link Type = Category</strong> to link directly to a category page</li>
+      <li>Use <strong>Link Type = Custom</strong> for any URL including WhatsApp links</li>
+      <li>Hidden items don't appear on site but are preserved here</li>
+    </ul>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block page_title %}Admin{% endblock %} — {{ config.brand_name }} Admin</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<div class="admin-layout">
+
+  <!-- ===== ROYAL MAROON SIDEBAR ===== -->
+  <aside class="sidebar" id="adminSidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-logo">🪬</div>
+      <div>
+        <span class="sidebar-brand-name">{{ config.brand_name }}</span>
+        <span class="sidebar-admin-label">Admin Panel</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+
+      <!-- Store -->
+      <div class="sidebar-section-label">Store</div>
+      <a href="{{ url_for('admin_dashboard') }}" class="sidebar-link" data-path="dashboard">
+        <span class="nav-icon">📊</span> Dashboard
+      </a>
+      <a href="{{ url_for('admin_orders') }}" class="sidebar-link" data-path="orders">
+        <span class="nav-icon">📦</span> Orders
+      </a>
+      <a href="{{ url_for('admin_kanban') }}" class="sidebar-link" data-path="kanban">
+        <span class="nav-icon">📋</span> Kanban Board
+      </a>
+      <a href="{{ url_for('admin_products') }}" class="sidebar-link" data-path="products">
+        <span class="nav-icon">🪬</span> Products
+      </a>
+
+      <!-- ERP -->
+      <div class="sidebar-section-label" style="margin-top:8px;">ERP & Analytics</div>
+      <a href="{{ url_for('admin_financials') }}" class="sidebar-link" data-path="financials">
+        <span class="nav-icon">💰</span> Financials
+      </a>
+
+      <!-- CMS -->
+      <div class="sidebar-section-label" style="margin-top:8px;">Content CMS</div>
+      <a href="{{ url_for('admin_categories') }}" class="sidebar-link" data-path="categories">
+        <span class="nav-icon">🗂</span> Categories
+      </a>
+      <a href="{{ url_for('admin_navigation') }}" class="sidebar-link" data-path="navigation">
+        <span class="nav-icon">🔗</span> Navigation
+      </a>
+
+
+    </nav>
+
+    <div class="sidebar-bottom">
+      <a href="{{ url_for('index') }}" class="sidebar-link" target="_blank">
+        <span class="nav-icon">🌐</span> View Store
+      </a>
+      <a href="{{ url_for('admin_logout') }}" class="sidebar-link sidebar-logout">
+        <span class="nav-icon">🚪</span> Logout
+      </a>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <div class="main-content">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger-btn" onclick="toggleSidebar()">☰</button>
+        <h1 class="topbar-title">{% block page_title_display %}Dashboard{% endblock %}</h1>
+      </div>
+      <div class="topbar-right">
+        <span class="topbar-admin-name">👤 Admin</span>
+        <a href="{{ url_for('index') }}" class="topbar-link" target="_blank">🌐 Store</a>
+      </div>
+    </header>
+
+    <!-- Flash Messages -->
+    <div style="padding: 0 24px; margin-top: 16px;">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+        <div class="admin-flash admin-flash-{{ category }}" id="adminFlash">
+          <span>{{ message }}</span>
+          <button onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-size:1rem;opacity:0.5;">✕</button>
+        </div>
+        {% endfor %}
+      {% endwith %}
+    </div>
+
+    <!-- Page Content -->
+    <main class="page-content">
+      {% block content %}{% endblock %}
+    </main>
+
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

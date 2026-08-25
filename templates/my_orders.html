@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}My Orders — {{ config.brand_name }}{% endblock %}
+
+{% block content %}
+<section style="padding:40px 0 70px;">
+  <div class="container">
+    <div class="section-header" style="text-align:left; margin-bottom:30px;">
+      <span class="section-eyebrow">Account</span>
+      <h1 class="section-title" style="font-size:1.7rem;">My Orders 📋</h1>
+      <p class="section-subtitle">Hello, {{ session.customer_name }}!</p>
+    </div>
+
+    {% if orders %}
+    <div class="orders-list">
+      {% for order in orders %}
+      <div class="order-card">
+        <div class="order-card-header">
+          <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+            <span class="order-id">Order #{{ order.id }}</span>
+            <span class="order-status status-{{ order.status | lower | replace(' ','-') }}">
+              {{ order.status }}
+            </span>
+          </div>
+          <div style="font-size:0.78rem; color:#B89CA2;">{{ order.created_at[:10] }}</div>
+        </div>
+
+        <div class="order-card-body">
+          <!-- Items Summary -->
+          <div style="margin-bottom:14px;">
+            <div style="font-size:0.78rem; color:#7A5C65; text-transform:uppercase; letter-spacing:0.5px; font-weight:700; margin-bottom:6px;">Items Ordered</div>
+            {% for item in order.order_items[:2] %}
+            <span style="font-size:0.85rem;">{{ item.title }} (Size: {{ item.size }}, Qty: {{ item.quantity }}){% if not loop.last %}, {% endif %}</span>
+            {% endfor %}
+            {% if order.order_items | length > 2 %}
+            <em style="font-size:0.82rem; color:#B89CA2;"> + {{ order.order_items | length - 2 }} more</em>
+            {% endif %}
+          </div>
+
+          <div style="display:flex; gap:24px; align-items:center; flex-wrap:wrap;">
+            <div>
+              <div style="font-size:0.72rem; color:#7A5C65; text-transform:uppercase; letter-spacing:0.5px;">Total</div>
+              <div style="font-size:1.15rem; font-weight:700; color:#7A1635;">{{ config.currency_symbol }}{{ order.total | int }}</div>
+            </div>
+            <div>
+              <div style="font-size:0.72rem; color:#7A5C65; text-transform:uppercase; letter-spacing:0.5px;">Payment</div>
+              <div style="font-size:0.88rem; font-weight:600;">{{ order.payment_method }}</div>
+            </div>
+            <div style="margin-left:auto; display:flex; gap:10px; flex-wrap:wrap;">
+              <a href="https://wa.me/{{ config.whatsapp_number }}?text={{ ('Order query for Order #' ~ order.id) | urlencode }}"
+                 class="btn-whatsapp btn-sm" target="_blank">💬 WhatsApp Support</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <div style="text-align:center; padding:80px 20px; color:#B89CA2;">
+      <div style="font-size:3rem; margin-bottom:16px;">📦</div>
+      <h3 style="font-size:1.1rem; margin-bottom:10px;">Abhi tak koi order nahi hai</h3>
+      <p style="font-size:0.9rem; margin-bottom:24px;">Apna pehla order karein!</p>
+      <a href="{{ url_for('index') }}" class="btn-primary btn-large">🪬 Shop Now</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

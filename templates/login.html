@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block title %}Login / Sign Up — {{ config.brand_name }}{% endblock %}
+
+{% block content %}
+<div class="container auth-page">
+
+    <!-- Login / Signup Card -->
+    <div class="auth-card">
+
+        <!-- Brand Icon -->
+        <div class="auth-brand">
+            <span style="font-size:2.5rem;">🪬</span>
+            <h2>{{ config.brand_name }}</h2>
+            <p>Sign in to place your order</p>
+        </div>
+
+        <!-- ========================= TABS ========================= -->
+        <div class="tab-container">
+            <div class="tab-buttons">
+                <button class="tab-btn active" id="tabLogin" onclick="switchTab('login')">Login</button>
+                <button class="tab-btn" id="tabSignup" onclick="switchTab('signup')">Sign Up</button>
+            </div>
+
+            <!-- ===== LOGIN FORM ===== -->
+            <div class="tab-content active" id="loginTab">
+                <form method="POST" action="{{ url_for('login_page') }}{% if request.args.get('next') %}?next={{ request.args.get('next') }}{% endif %}">
+
+                    <div class="form-group">
+                        <label for="loginPhone">📱 Phone Number</label>
+                        <input type="tel" id="loginPhone" name="phone"
+                               placeholder="Enter your phone number"
+                               class="form-input" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="loginPassword">🔒 Password</label>
+                        <input type="password" id="loginPassword" name="password"
+                               placeholder="Enter your password"
+                               class="form-input" required>
+                    </div>
+
+                    <button type="submit" class="btn-primary btn-block" style="margin-top:20px;">
+                        Login →
+                    </button>
+                </form>
+
+                <p style="text-align:center; margin-top:20px; color:var(--text-muted);">
+                    New here?
+                    <a href="#" onclick="switchTab('signup')" style="color:var(--primary);">Create an account</a>
+                </p>
+            </div>
+            <!-- ===== END LOGIN FORM ===== -->
+
+            <!-- ===== SIGNUP FORM ===== -->
+            <div class="tab-content" id="signupTab">
+                <form method="POST" action="{{ url_for('signup_page') }}">
+
+                    <div class="form-group">
+                        <label for="signupName">👤 Full Name *</label>
+                        <input type="text" id="signupName" name="name"
+                               placeholder="Your full name"
+                               class="form-input" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="signupPhone">📱 Phone Number *</label>
+                        <input type="tel" id="signupPhone" name="phone"
+                               placeholder="10-digit mobile number"
+                               class="form-input" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="signupEmail">📧 Email (Optional)</label>
+                        <input type="email" id="signupEmail" name="email"
+                               placeholder="your@email.com"
+                               class="form-input">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="signupPassword">🔒 Password *</label>
+                        <input type="password" id="signupPassword" name="password"
+                               placeholder="Min 6 characters"
+                               class="form-input" required minlength="6">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="signupConfirm">🔒 Confirm Password *</label>
+                        <input type="password" id="signupConfirm" name="confirm_password"
+                               placeholder="Repeat your password"
+                               class="form-input" required>
+                    </div>
+
+                    <button type="submit" class="btn-primary btn-block" style="margin-top:20px;"
+                            onclick="return validateSignup()">
+                        Create Account →
+                    </button>
+                </form>
+
+                <p style="text-align:center; margin-top:20px; color:var(--text-muted);">
+                    Already have an account?
+                    <a href="#" onclick="switchTab('login')" style="color:var(--primary);">Login here</a>
+                </p>
+            </div>
+            <!-- ===== END SIGNUP FORM ===== -->
+
+        </div>
+        <!-- End Tabs -->
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Switch between Login and Sign Up tabs
+function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+    document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+    document.getElementById(tab + 'Tab').classList.add('active');
+}
+
+// Validate signup passwords match
+function validateSignup() {
+    const pw  = document.getElementById('signupPassword').value;
+    const cpw = document.getElementById('signupConfirm').value;
+    if (pw !== cpw) {
+        alert('Passwords do not match! (Passwords alag hain)');
+        return false;
+    }
+    return true;
+}
+
+// If page was opened with ?tab=signup, switch to signup tab
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('tab') === 'signup') {
+    switchTab('signup');
+}
+</script>
+{% endblock %}

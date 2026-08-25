@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}Cart — {{ config.brand_name }}{% endblock %}
+
+{% block content %}
+<section style="padding:40px 0 70px;">
+  <div class="container">
+    <div class="section-header" style="text-align:left; margin-bottom:30px;">
+      <span class="section-eyebrow">Shopping</span>
+      <h1 class="section-title" style="font-size:1.7rem;">Your Cart 🛒</h1>
+    </div>
+
+    <div class="cart-layout">
+      <!-- Cart Items (rendered by JS) -->
+      <div id="cartItemsContainer">
+        <div style="text-align:center; padding:60px; color:#B89CA2;">
+          <div style="font-size:2rem; margin-bottom:12px;">⏳</div>
+          Cart load ho rahi hai...
+        </div>
+      </div>
+
+      <!-- Summary -->
+      <div class="cart-summary">
+        <h3>Order Summary</h3>
+        <div class="summary-row">
+          <span>Subtotal</span>
+          <span id="cartTotal">₹0</span>
+        </div>
+        <div class="summary-row">
+          <span>Delivery</span>
+          <span style="color:#2E7D32;">FREE</span>
+        </div>
+        <div class="summary-row summary-total">
+          <span>Total</span>
+          <span id="cartTotal2">₹0</span>
+        </div>
+
+        <div style="margin-top:20px;">
+          <form action="{{ url_for('checkout_page') }}" method="GET"
+                onsubmit="return prepareCheckout(this)">
+            <input type="hidden" id="cartJsonInput" name="cart_json" value="">
+            <button type="submit" class="btn-primary btn-block btn-large" id="checkoutBtn">
+              Proceed to Checkout →
+            </button>
+          </form>
+          <a href="{{ url_for('index') }}" class="btn-secondary btn-block" style="margin-top:10px; justify-content:center;">
+            ← Continue Shopping
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Sync second total element
+const totalEl2 = document.getElementById('cartTotal2');
+const observer = new MutationObserver(() => {
+  if (totalEl2) totalEl2.textContent = document.getElementById('cartTotal').textContent;
+});
+const cartTotalEl = document.getElementById('cartTotal');
+if (cartTotalEl) observer.observe(cartTotalEl, { childList: true, characterData: true, subtree: true });
+
+// Fill cart_json for checkout GET → POST redirect
+function prepareCheckout(form) {
+  const cart = getCart();
+  if (cart.length === 0) { alert('Cart khali hai!'); return false; }
+  document.getElementById('cartJsonInput').value = JSON.stringify(cart);
+  return true;
+}
+</script>
+{% endblock %}

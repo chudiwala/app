@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<title>Invoice #{{ order.id }} — {{ config.brand_name }}</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; background: #fff; color: #1E0A12; font-size: 13px; }
+  .invoice-page { max-width: 800px; margin: 0 auto; padding: 36px 40px; }
+
+  /* Header */
+  .inv-header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 20px; border-bottom: 3px solid #5B0E24; margin-bottom: 24px; }
+  .inv-brand-name { font-size: 1.8rem; font-weight: 900; color: #5B0E24; letter-spacing: 1px; }
+  .inv-brand-sub { font-size: 0.75rem; color: #888; margin-top: 3px; }
+  .inv-brand-contact { font-size: 0.75rem; color: #666; margin-top: 8px; line-height: 1.6; }
+  .inv-meta { text-align: right; }
+  .inv-meta .title { font-size: 1.4rem; font-weight: 900; color: #5B0E24; text-transform: uppercase; letter-spacing: 2px; }
+  .inv-meta-row { font-size: 0.82rem; margin-top: 6px; color: #444; }
+  .inv-meta-row strong { color: #1E0A12; }
+
+  /* Gold stripe */
+  .gold-stripe { height: 4px; background: linear-gradient(90deg, #DFBA73, #C59A45, #9E7422); margin-bottom: 24px; border-radius: 2px; }
+
+  /* Address Grid */
+  .addr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+  .addr-box h3 { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1.5px; color: #888; margin-bottom: 8px; }
+  .addr-box p { font-size: 0.85rem; line-height: 1.7; color: #333; }
+
+  /* Items Table */
+  .items-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+  .items-table th { background: #5B0E24; color: #fff; padding: 10px 12px; font-size: 0.78rem; text-align: left; }
+  .items-table th:last-child, .items-table td:last-child { text-align: right; }
+  .items-table td { padding: 9px 12px; border-bottom: 1px solid #EEE; font-size: 0.85rem; }
+  .items-table tr:last-child td { border-bottom: none; }
+  .total-row td { background: #FAF6F0; font-weight: 700; font-size: 0.9rem; border-top: 2px solid #5B0E24; border-bottom: none; }
+
+  /* Totals */
+  .totals-block { display: flex; justify-content: flex-end; margin-top: 8px; }
+  .totals-table { width: 280px; }
+  .totals-table tr td { padding: 5px 0; font-size: 0.85rem; }
+  .totals-table tr td:last-child { text-align: right; font-weight: 600; }
+  .grand-total td { font-size: 1rem; font-weight: 800; color: #5B0E24; border-top: 2px solid #5B0E24; padding-top: 8px; }
+
+  /* Payment */
+  .payment-box { margin-top: 24px; padding: 14px 18px; background: #FAF6F0; border-radius: 8px; border-left: 4px solid #5B0E24; font-size: 0.85rem; }
+
+  /* Footer */
+  .inv-footer { text-align: center; margin-top: 40px; padding-top: 16px; border-top: 1px solid #EEE; font-size: 0.75rem; color: #aaa; line-height: 2; }
+  .inv-footer strong { color: #5B0E24; }
+
+  /* Print */
+  @media print {
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .no-print { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="invoice-page">
+
+  <!-- No-print: Print button -->
+  <div class="no-print" style="text-align:right; margin-bottom:16px; display:flex; gap:8px; justify-content:flex-end;">
+    <button onclick="window.print()" style="background:#5B0E24; color:#fff; border:none; padding:9px 20px; border-radius:6px; cursor:pointer; font-size:0.85rem; font-weight:600;">🖨️ Print / Save as PDF</button>
+    <button onclick="window.close()" style="background:#f5f5f5; color:#333; border:1px solid #ddd; padding:9px 16px; border-radius:6px; cursor:pointer; font-size:0.85rem;">✕ Close</button>
+  </div>
+
+  <!-- Header -->
+  <div class="inv-header">
+    <div>
+      <div class="inv-brand-name">🪬 {{ config.brand_name }}</div>
+      <div class="inv-brand-sub">{{ config.tagline or 'Luxury Bangles & Ethnic Jewellery' }}</div>
+      <div class="inv-brand-contact">
+        📍 {{ config.store_address }}<br>
+        📞 {{ config.store_phone }}<br>
+        💬 wa.me/{{ config.whatsapp_number }}
+      </div>
+    </div>
+    <div class="inv-meta">
+      <div class="title">Tax Invoice</div>
+      <div class="inv-meta-row">Invoice #: <strong>CW-{{ '%05d' | format(order.id) }}</strong></div>
+      <div class="inv-meta-row">Order ID: <strong>#{{ order.id }}</strong></div>
+      <div class="inv-meta-row">Date: <strong>{{ order.created_at[:10] }}</strong></div>
+      <div class="inv-meta-row">Status: <strong>{{ order.status }}</strong></div>
+    </div>
+  </div>
+
+  <div class="gold-stripe"></div>
+
+  <!-- Addresses -->
+  <div class="addr-grid">
+    <div class="addr-box">
+      <h3>Bill To / Deliver To</h3>
+      <p>
+        <strong>{{ order.customer_name }}</strong><br>
+        {{ order.address }}<br>
+        {% if order.landmark %}{{ order.landmark }}<br>{% endif %}
+        Pincode: {{ order.pincode }}<br>
+        📞 {{ order.phone }}<br>
+        {% if order.email %}✉️ {{ order.email }}{% endif %}
+      </p>
+    </div>
+    <div class="addr-box">
+      <h3>Payment Details</h3>
+      <p>
+        <strong>Method:</strong> {{ order.payment_method }}<br>
+        {% if order.upi_txn_id %}<strong>UPI Txn ID:</strong> {{ order.upi_txn_id }}<br>{% endif %}
+        <strong>Order Total:</strong> ₹{{ order.total | int }}<br>
+        <strong>Delivery:</strong> FREE<br>
+        {% if order.special_instructions %}<strong>Note:</strong> {{ order.special_instructions }}{% endif %}
+      </p>
+    </div>
+  </div>
+
+  <!-- Items Table -->
+  <table class="items-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Product</th>
+        <th>Size</th>
+        <th>Color</th>
+        <th>Qty</th>
+        <th>Unit Price</th>
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in order.order_items %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ item.title or 'Bangle' }}</td>
+        <td>{{ item.size or '—' }}</td>
+        <td>{{ item.color or '—' }}</td>
+        <td style="text-align:center;">{{ item.quantity or 1 }}</td>
+        <td style="text-align:right;">₹{{ item.price or 0 | int }}</td>
+        <td style="text-align:right;">₹{{ ((item.price or 0) * (item.quantity or 1)) | int }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="total-row">
+        <td colspan="5"></td>
+        <td>Grand Total</td>
+        <td>₹{{ order.total | int }}</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <!-- Totals Summary -->
+  <div class="totals-block">
+    <table class="totals-table">
+      <tr><td>Subtotal</td><td>₹{{ order.total | int }}</td></tr>
+      <tr><td>Delivery Charges</td><td style="color:#2E7D32;">FREE</td></tr>
+      <tr class="grand-total"><td><strong>Grand Total</strong></td><td><strong>₹{{ order.total | int }}</strong></td></tr>
+    </table>
+  </div>
+
+  <!-- Footer -->
+  <div class="inv-footer">
+    Thank you for shopping with <strong>{{ config.brand_name }}</strong>!<br>
+    For queries: 📞 {{ config.store_phone }} · 💬 wa.me/{{ config.whatsapp_number }}<br>
+    This is a computer-generated invoice and does not require a physical signature.<br>
+    <strong>{{ config.brand_name }}</strong> · {{ config.store_address }}
+  </div>
+
+</div>
+
+<script>
+  // Auto-trigger print dialog on load (remove if not desired)
+  // window.addEventListener('load', () => window.print());
+</script>
+</body>
+</html>
